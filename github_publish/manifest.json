@@ -1,0 +1,149 @@
+{
+  "version": "3.7.6",
+  "files": {
+    "_internal/_bz2.pyd": {
+      "size": 84760,
+      "sha256": "160b5218c2035cccbaab9dc4ca26d099f433dcb86dbbd96425c933dc796090df"
+    },
+    "_internal/_ctypes.pyd": {
+      "size": 125208,
+      "sha256": "8250b4c102abd1dba49fc5b52030caa93ca34e00b86cee6547cc0a7f22326807"
+    },
+    "_internal/_decimal.pyd": {
+      "size": 256792,
+      "sha256": "b7f9603f98ef232a2c5bce7001d842c01d76ed35171afbd898e6d17facf38b56"
+    },
+    "_internal/_elementtree.pyd": {
+      "size": 133400,
+      "sha256": "c07f2827542a392fde5fa9fe4d079c41d108c2b36c53c4035d1209f67c73e8d2"
+    },
+    "_internal/_hashlib.pyd": {
+      "size": 66328,
+      "sha256": "b4cec162b985d34ab768f66e8fa41ed28dc2f273fde6670eeace1d695789b137"
+    },
+    "_internal/_lzma.pyd": {
+      "size": 158488,
+      "sha256": "b095fa2eac97496b515031fbea5737988b18deee86a11f2784f5a551732ddc0c"
+    },
+    "_internal/_queue.pyd": {
+      "size": 32536,
+      "sha256": "bbe7736caed8c17c97e2b156f686521a788c25f2004aae34ab0c282c24d57da7"
+    },
+    "_internal/_socket.pyd": {
+      "size": 83736,
+      "sha256": "ce3090fff8575b21287df5fc69ae98806646fc302eefadf85e369ad3debad92b"
+    },
+    "_internal/_sqlite3.pyd": {
+      "size": 125208,
+      "sha256": "fef8e9f427b47e7758658a876ff1f2d718119af54dbb0498e14c8234571942df"
+    },
+    "_internal/_ssl.pyd": {
+      "size": 177944,
+      "sha256": "61f00b0543464bba61e0bd1128118326c9bd0cdc592854dd1a31c3d6d8df2b83"
+    },
+    "_internal/_uuid.pyd": {
+      "size": 25880,
+      "sha256": "869361adf2be930e5c8b492fa2116dc0d0edccbf2c231d39c859ce320be27b31"
+    },
+    "_internal/_wmi.pyd": {
+      "size": 38168,
+      "sha256": "b0ed1c62b73b291a1b57e3d8882cc269b2fcbb1253f2947da18d9036e0c985d9"
+    },
+    "_internal/base_library.zip": {
+      "size": 1200696,
+      "sha256": "7d55b8d7adcf9183429a87a16135b5fef789caad0006adf02b097c316e20ee60"
+    },
+    "_internal/libcrypto-3.dll": {
+      "size": 5232408,
+      "sha256": "4e5d5d20d6d31e72ab341c81e97b89e514326c4c861b48638243bdf0918cfa43"
+    },
+    "_internal/libffi-8.dll": {
+      "size": 39696,
+      "sha256": "eff52743773eb550fcc6ce3efc37c85724502233b6b002a35496d828bd7b280a"
+    },
+    "_internal/libssl-3.dll": {
+      "size": 792856,
+      "sha256": "2e4d35b681a172d3298caf7dc670451be7a8ba27c26446efc67470742497a950"
+    },
+    "_internal/pyexpat.pyd": {
+      "size": 201496,
+      "sha256": "b6670d91a76e9f00609752ab19aae0b1ebe00d24d9d8d22068989bbb24d0aa44"
+    },
+    "_internal/python312.dll": {
+      "size": 6916376,
+      "sha256": "93488fa7e631cc0a2bd808b9eee8617280ee9b6ff499ab424a1a1cbf24d77dc7"
+    },
+    "_internal/select.pyd": {
+      "size": 31000,
+      "sha256": "dca5e6d39c5094ce599143cb82f6d8470f0c2a4ce4443499e73f32ed13333fd0"
+    },
+    "_internal/sqlite3.dll": {
+      "size": 1540376,
+      "sha256": "2f9c9940e87840ff1b5c4922d8b73c7302d1b12badc860990dfebdf77b4140ee"
+    },
+    "_internal/ui/app-logo.png": {
+      "size": 582018,
+      "sha256": "7e7816297c7b9f0cd63f8ff7c671fa098678cfd27af809403c04daba4d9399ce"
+    },
+    "_internal/ui/app.ico": {
+      "size": 162469,
+      "sha256": "97c23d5fd6bf06b95dd38ea3474de7aba84508471a8600091bb70b83df8f89bd"
+    },
+    "_internal/ui/app.js": {
+      "size": 303431,
+      "sha256": "59c9921ba1bf4251dc473d1df7793676f997fe8e2cc2f8a52a8cc00e3116227d"
+    },
+    "_internal/ui/bale.svg": {
+      "size": 20634,
+      "sha256": "0069dc75043be094cca7ae606c16dae6f95de431a5584b3551ef994f495980af"
+    },
+    "_internal/ui/brain-logo.png": {
+      "size": 18164,
+      "sha256": "6f3da5e36349b3f17bc8aaa690b83ca351737aad12f135d30352c1c941eb21a5"
+    },
+    "_internal/ui/claude-logo.png": {
+      "size": 20550,
+      "sha256": "69f5c4d518ee62b34bac857dd090fc599f4ac10488e0e8315117410634c7d75d"
+    },
+    "_internal/ui/favicon.png": {
+      "size": 10323,
+      "sha256": "dca797904c389925870886886d8081772a6bdbdbd3b184b248f32c8cb7ae186e"
+    },
+    "_internal/ui/index.html": {
+      "size": 74674,
+      "sha256": "115892a5b3eada1cf34f5d55087dcbc1e5a374473a6e7fae6f34963952100155"
+    },
+    "_internal/ui/python-logo.png": {
+      "size": 13436,
+      "sha256": "1c995cdfc4a218ae506d828ec0dbf28f045e157f84147d6520df892f94bde4eb"
+    },
+    "_internal/ui/style.css": {
+      "size": 94737,
+      "sha256": "ff22cba150b2e2cfd11e7f2c6f2a1742e2590d24b6bdb075ce0b17813bceaba4"
+    },
+    "_internal/ui/Vazirmatn-OFL.txt": {
+      "size": 4391,
+      "sha256": "17e355067c8284f47743a1ee3b1ef7ff684ff0601eda357f9353b10b3016ab31"
+    },
+    "_internal/ui/Vazirmatn.woff2": {
+      "size": 111152,
+      "sha256": "4e3fa217d38fdafc1fea4414ceb58ca5e662cf0ab5fa735a8c8c20e8b42cad92"
+    },
+    "_internal/unicodedata.pyd": {
+      "size": 1138456,
+      "sha256": "64a162d6b11ba10cb11509f3cc445f17beb7acfd064f030b4d59faa1c9894b29"
+    },
+    "_internal/VCRUNTIME140.dll": {
+      "size": 120400,
+      "sha256": "36585912e5eaf83ba9fea0631534f690ccdc2d7ba91537166fe53e56c221e153"
+    },
+    "_internal/VCRUNTIME140_1.dll": {
+      "size": 49744,
+      "sha256": "82a2f9ae1e6146ae3cb0f4bc5a62b7227e0384209d9b1aef86bbcc105912f7cd"
+    },
+    "API-Lab.exe": {
+      "size": 2754309,
+      "sha256": "6d5fd64852814dc0a6dcc0332a94fd8fae4267c46cc44d76a8aa121f85ba3834"
+    }
+  }
+}
