@@ -5171,7 +5171,7 @@ async function resetForm() {
   const ok = await confirmDialog(
     "فرم‌ها پاک می‌شوند و نتیجه‌های باز بسته می‌شوند. پروفایل انتخاب‌شده همچنان انتخاب می‌ماند و ذخیره‌شده‌اش تغییر نمی‌کند." +
       (dirty ? "\nتغییرات ذخیره‌نشده‌ی فرم هم از بین می‌رود." : ""),
-    { title: "پاک کردن فرم؟", okText: "پاک کن", danger: false },
+    { title: "درخواست جدید؟", okText: "ایجاد درخواست جدید", danger: false },
   );
   if (!ok) return;
   for (const kind of Object.keys(FORM_PROFILE_FORMS)) FORM_PROFILE_FORMS[kind].clear();

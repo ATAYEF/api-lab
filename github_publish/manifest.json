@@ -1,5 +1,5 @@
 {
-  "version": "3.7.6",
+  "version": "3.7.7",
   "files": {
     "_internal/_bz2.pyd": {
       "size": 84760,
@@ -90,8 +90,8 @@
       "sha256": "97c23d5fd6bf06b95dd38ea3474de7aba84508471a8600091bb70b83df8f89bd"
     },
     "_internal/ui/app.js": {
-      "size": 303431,
-      "sha256": "59c9921ba1bf4251dc473d1df7793676f997fe8e2cc2f8a52a8cc00e3116227d"
+      "size": 303455,
+      "sha256": "ca8e096b50bf2530376455087d06ce2f553248d76f665fd146f8cc44e3fa9e32"
     },
     "_internal/ui/bale.svg": {
       "size": 20634,
@@ -110,8 +110,8 @@
       "sha256": "dca797904c389925870886886d8081772a6bdbdbd3b184b248f32c8cb7ae186e"
     },
     "_internal/ui/index.html": {
-      "size": 74674,
-      "sha256": "115892a5b3eada1cf34f5d55087dcbc1e5a374473a6e7fae6f34963952100155"
+      "size": 74672,
+      "sha256": "9dd818d70f23633c887f547155ce4504c68801628a0732c43184a8fdc4a3c1c4"
     },
     "_internal/ui/python-logo.png": {
       "size": 13436,
@@ -143,7 +143,7 @@
     },
     "API-Lab.exe": {
       "size": 2754309,
-      "sha256": "65c73f0cf96565d9871f96c1d2017fecc05e69ecb171ad67f790d5bf5ebbf988"
+      "sha256": "22eb2bc614fb45f3addedadd5a5816ee0f14e042c28cead9fd73dfb7a94188df"
     }
   }
 }
