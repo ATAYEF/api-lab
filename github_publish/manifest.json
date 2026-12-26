@@ -110,8 +110,8 @@
       "sha256": "dca797904c389925870886886d8081772a6bdbdbd3b184b248f32c8cb7ae186e"
     },
     "_internal/ui/index.html": {
-      "size": 75727,
-      "sha256": "fe503c6e059efdb967b5051191b78dd14c298cf434df0e572bc0ba4a69ff87fb"
+      "size": 75724,
+      "sha256": "79f1d8f3236e75b532450ed30301b1987affe08621ddcad0705b43d716903de5"
     },
     "_internal/ui/python-logo.png": {
       "size": 13436,
@@ -143,7 +143,7 @@
     },
     "API-Lab.exe": {
       "size": 2754309,
-      "sha256": "071f3941a42908b3e15d37e305d394edf3343004efd22376061c7c46bcef4c02"
+      "sha256": "552c2fb0fbeca30c28d945485d56bd2fadf7a471be7df369266b06dbcf3449c7"
     }
   }
 }
