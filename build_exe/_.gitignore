@@ -1,9 +1,0 @@
-__pycache__/
-*.pyc
-.venv/
-.pytest_cache/
-exe_build/runtime/
-exe_build/build/
-exe_build/dist/
-exe_build/*.spec
-exe_build/python-embed.zip
