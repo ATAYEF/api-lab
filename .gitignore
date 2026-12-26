@@ -1,9 +1,0 @@
-__pycache__/
-*.py[cod]
-.venv/
-data/
-build_exe/python/
-build_exe/build/
-build_exe/dist/
-build_exe/*.zip
-github_publish/
