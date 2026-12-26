@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>API Lab</title>
+  <link rel="icon" href="/static/favicon.png?v=20261116-1" type="image/png">
+  <link rel="stylesheet" href="/static/style.css?v=20261205-43">
+  <script src="/static/app.js?v=20261205-43" defer></script>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" id="sidebarRegion">
+      <div class="side-head">
+        <div class="brand">
+          <button id="logoButton" class="logo-btn" type="button" aria-label="درباره‌ی API Lab" aria-haspopup="dialog">
+            <img class="app-logo" src="/static/app-logo.png?v=20261201-1" alt="API Lab">
+          </button>
+        </div>
+        <div class="side-head-menus">
+        <button id="dashboardNav" class="side-nav" type="button" aria-controls="viewDashboard">
+          <span class="icon" data-icon="chart"></span><span>داشبورد</span>
+        </button>
+        <div class="side-tabs" role="tablist" aria-label="سرویس‌ها">
+          <button id="tabCalled" class="side-nav is-active" type="button" role="tab" aria-selected="true" aria-controls="panelCalled" title="آدرس، نام کاربری و رمز عبور سرویس‌ها به‌صورت ساده در فایل services.json در پوشه‌ی کاربری ذخیره می‌شوند."><span class="icon" data-icon="send"></span><span>سرویس‌های فراخوانی‌شده</span></button>
+          <button id="tabCustom" class="side-nav" type="button" role="tab" aria-selected="false" aria-controls="panelCustom" title="سرویس‌های منتخب فقط به متدهای سرویس‌های فراخوانی‌شده ارجاع می‌دهند؛ تنظیمات اتصال هر متد همان‌جا می‌ماند."><span class="icon" data-icon="star"></span><span>سرویس‌های منتخب</span></button>
+        </div>
+        </div>
+      </div>
+      <section id="panelCalled" class="side-services" role="tabpanel" aria-labelledby="tabCalled">
+        <p id="servicesEmpty" class="side-empty">پس از «دریافت متدها»، سرویس با تنظیماتش اینجا ذخیره می‌شود.</p>
+        <div class="side-search-row">
+          <div id="sideMenuHost" class="side-menu-host"></div>
+          <input id="sideSearch" type="search" class="result-search side-search" placeholder="جستجوی سرویس یا متد" aria-label="جستجو در سرویس‌ها">
+          <input id="importFile" type="file" accept=".json,.xml,application/json,text/xml" hidden>
+        </div>
+        <div id="servicesList" class="services-list"></div>
+      </section>
+      <section id="panelCustom" class="side-services" role="tabpanel" aria-labelledby="tabCustom" hidden>
+        <div class="side-services-head">
+          <button id="newGroup" class="side-icon-btn" type="button" data-tip="ساخت سرویس منتخب" aria-label="ساخت سرویس منتخب"><span class="icon" data-icon="plus"></span></button>
+        </div>
+        <div id="groupEditor" class="group-editor" hidden>
+          <input id="groupName" class="rename-input" type="text" maxlength="100" placeholder="نام سرویس منتخب" aria-label="نام سرویس منتخب">
+          <div id="groupPicker" class="group-picker"></div>
+          <p id="groupPickerEmpty" class="side-empty" hidden>ابتدا با «دریافت متدها» و اجرای یک متد، آن را در فهرست سرویس‌های فراخوانی‌شده ذخیره کنید.</p>
+          <div class="group-editor-actions">
+            <button id="groupCancel" class="side-link" type="button">انصراف</button>
+            <button id="groupSave" class="btn btn-primary btn-small" type="button">ذخیره</button>
+          </div>
+        </div>
+        <p id="groupsEmpty" class="side-empty">با دکمه‌ی + یک سرویس منتخب با نام دلخواه بسازید و متدهای سرویس‌های مختلف را داخل آن بگذارید.</p>
+        <div id="groupsList" class="services-list"></div>
+      </section>
+      <section id="panelRest" class="side-services" role="tabpanel" hidden>
+        <p id="restServicesEmpty" class="side-empty">درخواست‌های REST ذخیره‌شده اینجا فهرست می‌شوند؛ از تب REST یک درخواست جدید بسازید.</p>
+        <div class="side-search-row">
+          <div id="restSideMenuHost" class="side-menu-host"></div>
+          <input id="restSideSearch" type="search" class="result-search side-search" placeholder="جستجوی سرویس یا متد" aria-label="جستجو در سرویس‌های REST">
+        </div>
+        <div id="restServicesList" class="services-list"></div>
+      </section>
+    </aside>
+
+    <!-- the sidebar switch: an arrow on the edge between the sidebar and the page -->
+    <div class="sidebar-edge">
+      <button id="sidebarToggle" class="edge-btn" type="button" aria-expanded="true" aria-controls="sidebarRegion" aria-label="بستن نوار کناری" title="بستن نوار کناری"><span class="icon" data-icon="chevron" aria-hidden="true"></span></button>
+    </div>
+
+    <main class="content">
+
+        <div class="topbar">
+          <!-- the world tabs sit on the right of the top bar -->
+        <!-- ================= top-level mode tabs: SOAP world / REST world ================= -->
+          <div class="mode-tabs" role="tablist" aria-label="نوع سرویس">
+            <button id="modeTabSoap" class="mode-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="viewTests">سرویس‌های SOAP</button>
+            <button id="modeTabRest" class="mode-tab" type="button" role="tab" aria-selected="false" aria-controls="viewRest">سرویس‌های REST</button>
+          </div>
+                    <input id="profileRestoreFile" type="file" accept=".json,application/json" hidden>
+          <div class="profile-bar" data-profile-kind="soap">
+                        <span class="profile-title"><span class="icon profile-avatar" data-icon="user" aria-hidden="true"></span></span>
+                        <span class="select-wrap profile-select-wrap">
+                          <select id="soapProfileSelect" class="profile-select" aria-label="پروفایل فرم SOAP"></select>
+                          <span class="icon select-chevron" data-icon="chevron" aria-hidden="true"></span>
+                        </span>
+                        <span id="soapProfileDirty" class="profile-dirty" title="تغییرات ذخیره‌نشده" hidden></span>
+                                      
+                      </div>
+          <div class="profile-bar" data-profile-kind="rest">
+                        <span class="profile-title"><span class="icon profile-avatar" data-icon="user" aria-hidden="true"></span></span>
+                        <span class="select-wrap profile-select-wrap">
+                          <select id="restProfileSelect" class="profile-select" aria-label="پروفایل درخواست REST"></select>
+                          <span class="icon select-chevron" data-icon="chevron" aria-hidden="true"></span>
+                        </span>
+                        <span id="restProfileDirty" class="profile-dirty" title="تغییرات ذخیره‌نشده" hidden></span>
+                                      
+                      </div>
+          <div class="profile-menu topbar-menu">
+            <button type="button" class="top-btn profile-menu-toggle topbar-menu-toggle" aria-haspopup="true" aria-expanded="false" aria-label="منو" title="منو"><span class="icon" data-icon="menu" aria-hidden="true"></span></button>
+            <div class="profile-menu-list topbar-menu-list" role="menu" hidden>
+              <div class="topbar-profile-options" data-profile-kind="soap" role="group" aria-label="گزینه‌های پروفایل SOAP">
+                <button id="soapProfileSave" class="menu-item ok" type="button" role="menuitem" disabled><span class="icon" data-icon="save" aria-hidden="true"></span><span>ذخیره پروفایل</span></button>
+                <button id="soapProfileRename" class="menu-item" type="button" role="menuitem" disabled><span class="icon" data-icon="edit" aria-hidden="true"></span><span>تغییر نام پروفایل</span></button>
+                <button id="soapProfileDelete" class="menu-item danger" type="button" role="menuitem" disabled><span class="icon" data-icon="trash" aria-hidden="true"></span><span>حذف پروفایل</span></button>
+                <button id="soapProfileBackupFull" class="menu-item" type="button" role="menuitem" disabled><span class="icon" data-icon="upload" aria-hidden="true"></span><span>تهیه نسخه پشتیبان</span></button>
+                <button id="soapProfileRestore" class="menu-item" type="button" role="menuitem"><span class="icon" data-icon="download" aria-hidden="true"></span><span>بازیابی نسخه پشتیبان</span></button>
+              </div>
+              <div class="topbar-profile-options" data-profile-kind="rest" role="group" aria-label="گزینه‌های پروفایل REST">
+                <button id="restProfileSave" class="menu-item ok" type="button" role="menuitem" disabled><span class="icon" data-icon="save" aria-hidden="true"></span><span>ذخیره پروفایل</span></button>
+                <button id="restProfileRename" class="menu-item" type="button" role="menuitem" disabled><span class="icon" data-icon="edit" aria-hidden="true"></span><span>تغییر نام پروفایل</span></button>
+                <button id="restProfileDelete" class="menu-item danger" type="button" role="menuitem" disabled><span class="icon" data-icon="trash" aria-hidden="true"></span><span>حذف پروفایل</span></button>
+                <button id="restProfileBackupFull" class="menu-item" type="button" role="menuitem" disabled><span class="icon" data-icon="upload" aria-hidden="true"></span><span>تهیه نسخه پشتیبان</span></button>
+                <button id="restProfileRestore" class="menu-item" type="button" role="menuitem"><span class="icon" data-icon="download" aria-hidden="true"></span><span>بازیابی نسخه پشتیبان</span></button>
+              </div>
+            <a class="menu-item bale-link top-link" href="https://ble.ir/aattaa" target="_blank" rel="noopener noreferrer">
+            <img class="bale-icon" src="/static/bale.svg?v=20261111-4" alt="بله">
+            <span>ارتباط با ما</span>
+          </a>
+            <button id="themeToggle" class="menu-item top-btn" type="button" aria-label="تغییر پوسته">
+            <span class="icon" data-icon="moon"></span><span id="themeLabel">پوسته تیره</span>
+          </button>
+            <button id="updateAppButton" class="menu-item top-btn" type="button">
+            <span class="icon" data-icon="refresh"></span><span>به‌روزرسانی برنامه</span>
+          </button>
+            <button id="exitButton" class="menu-item top-btn exit" type="button">
+            <span class="icon" data-icon="power"></span><span>خروج از برنامه</span>
+          </button>
+            </div>
+          </div>
+        </div>
+
+      <!-- ================= view: send ================= -->
+      <div id="viewTests" class="view">
+        <header class="page-header">
+          <div class="title-block">
+            <h1>آزمایش سرویس SOAP</h1>
+            <p>یک ردیف را مستقیم فراخوانی کنید یا فایل اکسل را ردیف‌به‌ردیف ارسال کنید.</p>
+          </div>
+          <div class="header-actions">
+
+            <button id="resetButton" class="btn btn-outline" type="button">
+              <span class="icon" data-icon="plus"></span><span>درخواست جدید</span>
+            </button>
+          </div>
+        </header>
+
+        <div class="stepper-bar">
+        <ol id="soapTabs" class="stepper" role="tablist" aria-label="بخش‌های SOAP">
+          <li><button type="button" class="step" role="tab" data-world="soap" data-tab="connect" aria-selected="true"><span class="step-dot"></span><span class="step-text"><b>اتصال به سرویس</b><small>آدرس و احراز هویت</small></span></button></li>
+          <li><button type="button" class="step" role="tab" data-world="soap" data-tab="params" aria-selected="false" tabindex="-1"><span class="step-dot"></span><span class="step-text"><b>پارامترهای درخواست</b><small>متد، ورودی دستی و اکسل</small></span></button></li>
+          <li><button type="button" class="step" role="tab" data-world="soap" data-tab="result" aria-selected="false" tabindex="-1"><span class="step-dot"></span><span class="step-text"><b>نتیجه</b><small>پیشرفت و دانلود</small></span></button></li>
+          <li><button type="button" class="step" role="tab" data-world="soap" data-tab="help" aria-selected="false" tabindex="-1"><span class="step-dot"></span><span class="step-text"><b>راهنمای متد</b><small>فایل راهنمای Word</small></span></button></li>
+        </ol>
+        </div>
+
+        <!-- 1. connection -->
+        <div class="tab-panel" data-world-panel="soap" data-tab-panel="connect">
+<section id="settingsCard" class="card" aria-labelledby="settingsTitle">
+          <div class="card-head">
+            <span class="icon" data-icon="settings"></span>
+            <h2 id="settingsTitle">اتصال به سرویس</h2>
+          </div>
+          <div class="card-body">
+            <fieldset id="settingsFields" class="plain">
+              <div class="group">
+                <h3 class="group-title">آدرس سرویس</h3>
+                <div class="endpoint-row">
+                  <label class="grow">Endpoint URL
+                    <input id="endpoint" type="url" dir="ltr" autocomplete="off" placeholder="https://host/Service.asmx">
+                  </label>
+                </div>
+                <p id="serviceInfo" class="hint info"><span class="icon" data-icon="info"></span><span>آدرس سرویس را وارد کنید (مثلاً https://host/Service.asmx). اگر ?wsdl نداشته باشد، برنامه خودش آن را اضافه می‌کند.</span></p>
+              </div>
+
+              <div class="group">
+                <h3 class="group-title">احراز هویت</h3>
+                <div class="combo auth-wrap">
+                <div class="auth-row">
+                  <label>نوع
+                    <span class="select-wrap"><select id="authType">
+                      <option value="none">بدون احراز هویت</option>
+                      <option value="http_basic">HTTP Basic</option>
+                    </select><span class="icon select-chevron" data-icon="chevron" aria-hidden="true"></span></span>
+                  </label>
+                  <label>نام کاربری
+                    <input id="transportUser" type="text" dir="ltr" autocomplete="off">
+                  </label>
+                  <label>رمز عبور
+                    <div class="input-with-button">
+                      <input id="transportPassword" type="password" dir="ltr" autocomplete="new-password">
+                      <button id="togglePassword" class="icon-button" type="button" aria-label="نمایش رمز">
+                        <span class="icon" data-icon="eye"></span>
+                      </button>
+                    </div>
+                  </label>
+                  <button id="discoverButton" class="btn btn-primary" type="button">
+                    <span class="icon" data-icon="refresh"></span><span>دریافت متدها</span>
+                  </button>
+                </div>
+                </div>
+              </div>
+              <details class="inline-details">
+                <summary>تنظیمات پیشرفته (زمان انتظار و هدرها)</summary>
+                <div class="form-grid">
+                  <label>مدت انتظار اتصال (ثانیه)
+                    <input id="timeout" type="number" dir="ltr" min="1" max="300" value="30">
+                  </label>
+                </div>
+                <div id="runtimeHeaders" class="form-grid"></div>
+                <p id="runtimeHeadersHint" class="hint" hidden>هدرهای این پروفایل؛ مقدار هدرهای پنهان را در هر اجرا وارد کنید.</p>
+              </details>
+            </fieldset>
+          </div>
+        </section>
+</div>
+
+        <!-- 2a. method -->
+        <div class="tab-panel" data-world-panel="soap" data-tab-panel="params">
+<section id="methodCard" class="card" aria-labelledby="methodTitle">
+          <div class="card-head">
+            <span class="icon" data-icon="code"></span>
+            <h2 id="methodTitle">انتخاب متد</h2>
+          </div>
+          <div class="card-body">
+            <div class="combo-field">
+              <label>متد (جستجو و انتخاب)
+                <div class="combo">
+                  <input id="methodInput" type="text" role="combobox" aria-expanded="false" aria-controls="methodList" aria-autocomplete="list" autocomplete="off" placeholder="نام متد یا نام نمایش را تایپ کنید" disabled>
+                  <div class="combo-actions">
+                    <button id="methodToggle" class="combo-btn" type="button" aria-label="باز و بسته کردن فهرست متدها" title="فهرست متدها" disabled>
+                      <span class="icon" data-icon="chevron"></span>
+                    </button>
+                    <button id="methodRename" class="combo-btn" type="button" aria-label="تغییر نام متد" title="تغییر نام متد" disabled>
+                      <span class="icon" data-icon="edit"></span>
+                    </button>
+                    <button id="methodSave" class="combo-btn ok" type="button" aria-label="ذخیره نام" title="ذخیره نام" hidden>
+                      <span class="icon" data-icon="check"></span>
+                    </button>
+                    <button id="methodCancel" class="combo-btn" type="button" aria-label="انصراف" title="انصراف" hidden>
+                      <span class="icon" data-icon="x"></span>
+                    </button>
+                  </div>
+                  <ul id="methodList" class="combo-list" role="listbox" hidden></ul>
+                </div>
+              </label>
+            </div>
+            <p id="methodInfo" class="hint method-info" dir="auto">پس از «دریافت متدها»، متد مورد نظر را از این فهرست انتخاب کنید.</p>
+          </div>
+        </section>
+
+        
+
+        <!-- 2b. parameters and input -->
+        <section id="mappingCard" class="card" aria-labelledby="mappingTitle" hidden>
+          <div class="card-head">
+            <span class="icon" data-icon="sliders"></span>
+            <h2 id="mappingTitle">پارامترهای درخواست</h2>
+          </div>
+          <div class="card-body">
+            <fieldset id="headersFields" class="plain">
+              <details class="headers-box">
+                <summary>هدرهای HTTP پروفایل</summary>
+                <div id="draftHeaderRows"></div>
+                <button id="addHeaderButton" class="btn btn-outline btn-small" type="button">
+                  <span class="icon" data-icon="plus"></span><span>افزودن هدر</span>
+                </button>
+                <p class="hint">هدر «مقدار پنهان» در فایل پروفایل ذخیره نمی‌شود و مقدار آن در هر اجرا لازم است.</p>
+              </details>
+            </fieldset>
+
+            <div id="modeBlock" class="input-block" hidden>
+              <div class="input-head">
+                <h3 class="group-title">ورودی داده</h3>
+                <div class="segmented" role="radiogroup" aria-label="روش ثبت">
+                  <label class="segment"><input type="radio" name="mode" value="manual" checked><span>ثبت دستی</span></label>
+                  <label class="segment"><input type="radio" name="mode" value="bulk"><span>ثبت با اکسل</span></label>
+                </div>
+              </div>
+            <div id="manualPanel">
+              <fieldset id="mappingFields" class="plain">
+              <p class="hint">فیلدها از WSDL خوانده شده‌اند و هیچ فیلدی اجباری نیست. در ثبت با اکسل، همهٔ مقادیر پارامترها از فایل خوانده می‌شوند.</p>
+              <div class="table-wrap">
+                <table class="mapping">
+                  <thead>
+                    <tr>
+                      <th>نام پارامتر</th>
+                      <th>نام فارسی <span class="soap-param-help" tabindex="0" title="نام فارسی این ستون و راهنمای متد مشترک است؛ تغییر در هرکدام در دیگری هم نمایش داده می‌شود.">ⓘ</span></th>
+                      <th>نوع</th>
+                      <th>مقدار ثابت <span class="soap-param-help" tabindex="0" title="در ثبت دستی، این مقدار در هر درخواست ارسال می‌شود. در ثبت با اکسل استفاده نمی‌شود.">ⓘ</span></th>
+                      <th>اگر مقدار ندارد <span class="soap-param-help" tabindex="0" title="فیلد بدون مقدار به‌طور پیش‌فرض ارسال نمی‌شود. می‌توانید آن را به‌صورت خالی یا null (xsi:nil) ارسال کنید.">ⓘ</span></th>
+                      <th><div class="soap-param-visibility"><button id="showHiddenSoapParams" class="btn soap-eye" type="button" aria-pressed="false" aria-label="نمایش فیلدهای مخفی" title="نمایش فیلدهای مخفی"><span class="icon" data-icon="eyeOff"></span></button><span>نمایش</span></div></th>
+                    </tr>
+                  </thead>
+                  <tbody id="mappingBody"></tbody>
+                </table>
+              </div>
+            </fieldset>
+              <div class="action-bar">
+                <button id="manualSubmit" class="btn btn-primary" type="button">
+                  <span class="icon" data-icon="send"></span><span>فراخوانی سرویس</span>
+                </button>
+              </div>
+            </div>
+
+            <div id="bulkPanel" hidden>
+              <fieldset id="uploadFields" class="plain">
+                <div class="upload-row">
+                  <label class="dropzone" id="dropzone">
+                    <span class="icon" data-icon="upload"></span>
+                    <span class="dz-title" id="fileName">فایل اکسل (xlsx) را اینجا رها کنید یا انتخاب کنید</span>
+                    <input id="fileInput" type="file" accept=".xlsx">
+                  </label>
+                  <div class="upload-actions">
+                    <button id="templateButton" class="btn btn-outline" type="button" disabled>
+                      <span class="icon" data-icon="download"></span><span>دانلود فایل نمونه</span>
+                    </button>
+                    <button id="uploadButton" class="btn btn-outline btn-accent" type="button">
+                      <span class="icon" data-icon="upload"></span><span>بارگذاری و بررسی</span>
+                    </button>
+                    <button id="bulkCallButton" class="btn btn-primary" type="button" disabled>
+                      <span class="icon" data-icon="send"></span><span>فراخوانی سرویس</span>
+                    </button>
+                  </div>
+                </div>
+              </fieldset>
+              <div id="previewSummary" class="summary"></div>
+              <div class="table-wrap">
+                <table>
+                  <thead id="previewHead"></thead>
+                  <tbody id="previewBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          </div>
+        </section>
+</div>
+<div class="tab-panel" data-world-panel="soap" data-tab-panel="help">
+<p id="helpNoMethod" class="hint help-no-method">ابتدا در مرحله‌ی «پارامترهای درخواست» یک متد را انتخاب کنید؛ راهنما برای همان متد ساخته و ویرایش می‌شود.</p>
+<section id="helpCard" class="card" aria-labelledby="helpTitle" hidden>
+          <div class="card-head">
+            <span class="icon" data-icon="book"></span>
+            <h2 id="helpTitle">راهنمای متد</h2>
+          </div>
+          <div class="card-body">
+            <div class="help-target" aria-live="polite">
+              <span class="help-target-label">راهنمای این متد:</span>
+              <strong id="helpTargetMethod" dir="ltr"></strong>
+              <span class="help-target-service">سرویس: <span id="helpTargetService" dir="ltr"></span></span>
+            </div>
+            <p class="hint">نام فارسی و شرح ورودی‌ها و خروجی‌ها را یک بار وارد کنید؛ برای این متد ذخیره می‌شوند و در فایل Word با ساختار نمونه ساخته می‌شوند.</p>
+            <div class="help-actions">
+              <button id="helpEdit" class="btn btn-outline btn-small" type="button"><span class="icon" data-icon="edit"></span><span id="helpEditLabel">ویرایش راهنما</span></button>
+              <button id="helpDownload" class="btn btn-primary btn-small" type="button"><span class="icon" data-icon="download"></span><span id="helpDownloadLabel">دانلود راهنما (Word)</span></button>
+            </div>
+            <div id="helpEditor" class="help-editor" hidden>
+              <div class="help-fields">
+                <label>نام فارسی سرویس
+                  <input id="helpServiceTitle" type="text" maxlength="200" placeholder="مثلاً: استعلام اطلاعات تولیدکنندگان">
+                </label>
+                <label>شرح سرویس
+                  <textarea id="helpServiceDesc" rows="3" maxlength="2000"></textarea>
+                </label>
+              </div>
+              <h3>ورودی‌ها</h3>
+              <div class="table-wrap">
+                <table class="help-table help-table-input">
+                  <thead><tr><th>نام فیلد لاتین</th><th class="help-col-type">نوع</th><th>نام فیلد فارسی</th><th>شرح</th><th>اجباری</th></tr></thead>
+                  <tbody id="helpInputs"></tbody>
+                </table>
+              </div>
+              <h3>ساختار خروجی</h3>
+              <p id="helpSchemaNotes" class="help-schema-notes" hidden></p>
+              <p id="helpTreeHint" class="hint" hidden>ساختار پاسخ هنوز در حافظه‌ی برنامه نیست. یک بار «دریافت متدها» را بزنید، سپس راهنما را دوباره ذخیره کنید.</p>
+              <div class="table-wrap">
+                <table class="help-table help-table-output">
+                  <thead><tr><th>نام فیلد</th><th class="help-col-type">نوع</th><th>شرح</th></tr></thead>
+                  <tbody id="helpOutputs"></tbody>
+                </table>
+              </div>
+              <h3>کدهای نتیجه</h3>
+              <div class="table-wrap">
+                <table class="help-table">
+                  <thead><tr><th>ResultCode</th><th>ResultMessage</th><th></th></tr></thead>
+                  <tbody id="helpCodes"></tbody>
+                </table>
+              </div>
+              <div id="helpCodesActions" class="help-codes-actions">
+                <button id="helpAddCode" class="btn btn-outline btn-small" type="button"><span class="icon" data-icon="plus"></span><span>افزودن کد</span></button>
+              </div>
+              <div class="help-actions">
+                <div class="help-footer-icons">
+                  <button id="helpCancel" class="icon-only-btn is-cancel" type="button" title="انصراف" aria-label="انصراف"><span class="icon" data-icon="x"></span></button>
+                  <button id="helpSave" class="icon-only-btn is-save" type="button" title="ذخیره راهنما" aria-label="ذخیره راهنما"><span class="icon" data-icon="save"></span></button>
+                  <button id="helpDownloadCopy" class="icon-only-btn is-download" type="button" title="دانلود راهنما (Word)" aria-label="دانلود راهنما (Word)"><span class="icon" data-icon="download"></span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+</div>
+
+        <!-- 4. result -->
+        <div class="tab-panel" data-world-panel="soap" data-tab-panel="result">
+<section id="runCard" class="card" aria-labelledby="runTitle" hidden>
+          <div class="card-head">
+            <span class="icon" data-icon="chart"></span>
+            <h2 id="runTitle">نتیجه</h2>
+            <span id="resultChip" class="status-chip idle">منتظر ارسال</span>
+          </div>
+          <div class="card-body">
+            <div class="result-toolbar">
+              <input id="resultSearch" type="search" class="result-search" placeholder="جستجو در کد، پیام یا مقادیر ورودی" aria-label="جستجو در نتایج">
+              <div class="chips" role="group" aria-label="فیلتر نتایج">
+                <button class="chip active" type="button" data-filter="all">همه</button>
+                <button class="chip" type="button" data-filter="success">فقط موفق‌ها</button>
+                <button id="resultSortTime" class="chip" type="button" aria-pressed="false">کندترین اول</button>
+                <button id="compareButton" class="chip" type="button" disabled>مقایسه‌ی دو ردیف باز</button>
+                <button class="chip" type="button" data-filter="failed">فقط خطاها</button>
+              </div>
+              <div class="toolbar-actions">
+                <button id="startButton" class="btn btn-primary btn-small" type="button" disabled>
+                  <span class="icon" data-icon="play"></span><span>شروع ارسال دسته‌ای</span>
+                </button>
+                <button id="stopButton" class="btn btn-danger btn-small" type="button" disabled>
+                  <span class="icon" data-icon="stop"></span><span>توقف</span>
+                </button>
+                <button id="downloadButton" class="btn btn-outline btn-small" type="button" disabled>
+                  <span class="icon" data-icon="download"></span><span>دانلود نتایج (xlsx)</span>
+                </button>
+              </div>
+            </div>
+
+            <dl class="stats" aria-label="خلاصه‌ی نتیجه">
+              <div class="stat"><dt>کل ردیف‌ها</dt><dd id="statTotal">0</dd></div>
+              <div class="stat ok"><dt>موفق</dt><dd id="statOk">0</dd></div>
+              <div class="stat bad"><dt>ناموفق</dt><dd id="statFail">0</dd></div>
+              <div class="stat pending"><dt>ارسال‌نشده</dt><dd id="statPending">0</dd></div>
+            </dl>
+
+            <div class="progress-row">
+              <progress id="progress" value="0" max="1"></progress>
+              <span id="progressPct" class="progress-pct">0٪</span>
+            </div>
+            <div id="runSummary" class="summary"></div>
+
+            <div id="resultEmpty" class="empty-state">
+              <span class="icon" data-icon="chart"></span>
+              <strong>هنوز نتیجه‌ای ثبت نشده است</strong>
+              <span>بعد از فراخوانی سرویس یا شروع ارسال دسته‌ای، نتیجه‌ی هر ردیف اینجا نمایش داده می‌شود.</span>
+            </div>
+            <div id="resultTableWrap" class="table-wrap results-wrap" hidden>
+              <table class="results">
+                <thead id="resultHead"></thead>
+                <tbody id="resultBody"></tbody>
+              </table>
+            </div>
+            <div id="comparePanel" class="compare-panel" hidden>
+              <div class="compare-head">
+                <strong>مقایسه‌ی دو پاسخ</strong>
+                <button id="compareClose" class="btn btn-outline btn-small" type="button">بستن مقایسه</button>
+              </div>
+              <div id="compareColumns" class="compare-columns"></div>
+            </div>
+            <p class="hint">نتیجه‌ها از جدیدترین به قدیمی‌ترین نمایش داده می‌شوند. فقط ۱۰۰ نتیجه‌ی آخر در این صفحه است؛ فایل دانلودی همه‌ی ردیف‌ها را دارد.</p>
+          </div>
+        </section>
+</div>
+      </div>
+
+      <!-- ================= view: REST editor ================= -->
+      <div id="viewRest" class="view" hidden>
+        <header class="page-header">
+          <div class="title-block">
+            <h1>آزمایش سرویس REST</h1>
+            <p>درخواست بسازید و اجرا کنید؛ در صورت نیاز قاعده موفقیت تعریف کنید و درخواست را ذخیره کنید.</p>
+          </div>
+          <div class="header-actions">
+            <button id="restNewButton" class="btn btn-outline" type="button">
+              <span class="icon" data-icon="refresh"></span><span>درخواست جدید</span>
+            </button>
+          </div>
+        </header>
+
+        <div class="stepper-bar">
+        <ol id="restTabs" class="stepper" role="tablist" aria-label="بخش‌های REST">
+          <li><button type="button" class="step" role="tab" data-world="rest" data-tab="request" aria-selected="true"><span class="step-dot"></span><span class="step-text"><b>درخواست</b><small>آدرس، فعل و احراز هویت</small></span></button></li>
+          <li><button type="button" class="step" role="tab" data-world="rest" data-tab="batch" aria-selected="false" tabindex="-1"><span class="step-dot"></span><span class="step-text"><b>ارسال دسته‌ای با اکسل</b><small>فایل اکسل و ردیف‌ها</small></span></button></li>
+          <li><button type="button" class="step" role="tab" data-world="rest" data-tab="rules" aria-selected="false" tabindex="-1"><span class="step-dot"></span><span class="step-text"><b>تعیین موفقیت</b><small>کد وضعیت و قواعد پاسخ</small></span></button></li>
+          <li><button type="button" class="step" role="tab" data-world="rest" data-tab="result" aria-selected="false" tabindex="-1"><span class="step-dot"></span><span class="step-text"><b>نتیجه</b><small>پاسخ و نتیجه‌ی ارسال</small></span></button></li>
+        </ol>
+        </div>
+
+        <div class="tab-panel" data-world-panel="rest" data-tab-panel="request">
+<section id="restEditorCard" class="card" aria-labelledby="restEditorTitle">
+          <div class="card-head">
+            <span class="icon" data-icon="code"></span>
+            <h2 id="restEditorTitle">درخواست</h2>
+            <span id="restEditingChip" class="status-chip idle" hidden></span>
+          </div>
+          <div class="card-body">
+            <div class="rest-request-line">
+              <label class="rest-verb-label">فعل
+                <span class="select-wrap"><select id="restVerb">
+                  <option value="GET" selected>GET</option>
+                  <option value="POST">POST</option>
+                  <option value="PUT">PUT</option>
+                  <option value="PATCH">PATCH</option>
+                  <option value="DELETE">DELETE</option>
+                  <option value="HEAD">HEAD</option>
+                  <option value="OPTIONS">OPTIONS</option>
+                </select><span class="icon select-chevron" data-icon="chevron" aria-hidden="true"></span></span>
+              </label>
+              <label class="grow">آدرس کامل درخواست
+                <input id="restUrl" type="url" dir="ltr" autocomplete="off" placeholder="https://api.example.com/users">
+              </label>
+              <button id="restSendTop" class="btn btn-primary" type="button">
+                <span class="icon" data-icon="send"></span><span>ارسال</span>
+              </button>
+            </div>
+
+            <div class="rest-save-row">
+              <label class="grow">نام نمایش برای ذخیره
+                <input id="restTitle" type="text" maxlength="80" placeholder="مثلاً: دریافت فهرست کاربران">
+              </label>
+              <button id="restSaveButton" class="btn btn-outline" type="button">
+                <span class="icon" data-icon="save"></span><span>ذخیره درخواست</span>
+              </button>
+            </div>
+
+            <details class="inline-details">
+              <summary>تنظیمات پیشرفته (زمان انتظار)</summary>
+              <div class="form-grid">
+                <label>مدت انتظار اتصال (ثانیه)
+                  <input id="restTimeout" type="number" dir="ltr" min="1" max="300" value="30">
+                </label>
+              </div>
+            </details>
+
+            <div class="segmented rest-tabs" role="radiogroup" aria-label="بخش‌های درخواست">
+              <label class="segment"><input type="radio" name="restTab" value="auth" checked><span>Auth</span></label>
+              <label class="segment"><input type="radio" name="restTab" value="body"><span>Body</span></label>
+              <label class="segment"><input type="radio" name="restTab" value="headers"><span>Header</span></label>
+              <label class="segment"><input type="radio" name="restTab" value="params"><span>Params</span></label>
+            </div>
+
+            <div id="restTabAuth" class="rest-tab-panel" role="tabpanel">
+              <div class="rest-auth-line">
+                <label>نوع احراز هویت
+                  <span class="select-wrap"><select id="restAuthType">
+                    <option value="none" selected>بدون احراز هویت</option>
+                    <option value="basic">Basic (نام کاربری و رمز)</option>
+                    <option value="bearer">توکن Bearer</option>
+                    <option value="apikey">کلید API (هدر دلخواه)</option>
+                  </select><span class="icon select-chevron" data-icon="chevron" aria-hidden="true"></span></span>
+                </label>
+                <div id="restAuthBasic" class="rest-auth-group" hidden>
+                  <label>نام کاربری<input id="restAuthUser" type="text" dir="ltr" autocomplete="off"></label>
+                  <label>رمز عبور<input id="restAuthPassword" type="password" dir="ltr" autocomplete="new-password"></label>
+                </div>
+                <div id="restAuthBearer" class="rest-auth-group" hidden>
+                  <label>توکن<input id="restAuthToken" type="password" dir="ltr" autocomplete="off" placeholder="خالی بگذارید تا توکن ذخیره‌شده بماند"></label>
+                </div>
+                <div id="restAuthApikey" class="rest-auth-group" hidden>
+                  <label>نام هدر<input id="restAuthKeyName" type="text" dir="ltr" placeholder="X-API-Key"></label>
+                  <label>مقدار کلید<input id="restAuthKeyValue" type="password" dir="ltr" autocomplete="off" placeholder="خالی بگذارید تا مقدار ذخیره‌شده بماند"></label>
+                </div>
+              </div>
+            </div>
+
+        <div id="restTabBody" class="rest-tab-panel" role="tabpanel" hidden>
+              <div class="segmented" role="radiogroup" aria-label="حالت بدنه">
+                <label class="segment"><input type="radio" name="restBodyMode" value="json"><span>JSON</span></label>
+                <label class="segment"><input type="radio" name="restBodyMode" value="none" checked><span>بدون بدنه</span></label>
+                <label class="segment"><input type="radio" name="restBodyMode" value="form"><span>فرم</span></label>
+                <label class="segment"><input type="radio" name="restBodyMode" value="raw"><span>خام</span></label>
+              </div>
+              <div id="restBodyTextWrap" hidden>
+                <div id="restBodyBox" class="code-box body-box">
+                  <div class="code-head">
+                    <div id="restBodyTools" class="code-tools">
+                      <button id="restFormatBody" type="button" hidden>قالب‌بندی JSON</button>
+                    </div>
+                    <div class="code-search">
+                      <input id="restBodySearch" type="search" placeholder="جستجو در ورودی… (Enter)" aria-label="جستجو در ورودی" dir="auto">
+                    </div>
+                  </div>
+                  <div class="code-field">
+                  <div id="restBodyGutter" class="code-gutter" aria-hidden="true"></div>
+                  <textarea id="restBodyText" class="code-input" rows="8" dir="ltr" spellcheck="false" wrap="off" placeholder="{&quot;key&quot;: &quot;value&quot;}"></textarea>
+                  </div>
+                </div>
+                <p id="restBodyError" class="hint status-fail" hidden>متن JSON نامعتبر است؛ خط خطادار با قرمز مشخص شده است.</p>
+              </div>
+              <div id="restBodyFormWrap" hidden>
+                <div id="restFormRows" class="kv-rows"></div>
+                <button id="restAddFormParam" class="btn btn-outline btn-small" type="button"><span class="icon" data-icon="plus"></span><span>افزودن فیلد</span></button>
+              </div>
+            </div>
+
+            <div id="restTabHeaders" class="rest-tab-panel" role="tabpanel" hidden>
+              <p class="hint">هدرهای «میزبان»، «طول محتوا» و «اتصال» توسط خود برنامه تنظیم می‌شوند و قابل تغییر نیستند؛ هدرهای دیگر (از جمله Authorization و Cookie) را می‌توانید مستقیم وارد کنید. اگر در تب Auth نوعی انتخاب شود، همان روی Authorization تایپ‌شده اولویت دارد.</p>
+              <div id="restHeadersRows" class="kv-rows"></div>
+              <button id="restAddHeader" class="btn btn-outline btn-small" type="button"><span class="icon" data-icon="plus"></span><span>افزودن هدر</span></button>
+            </div>
+
+            <div id="restTabParams" class="rest-tab-panel" role="tabpanel" hidden>
+              <p class="hint">پارامترهای کوئری به انتهای آدرس اضافه می‌شوند.</p>
+              <div id="restParamsRows" class="kv-rows"></div>
+              <button id="restAddParam" class="btn btn-outline btn-small" type="button"><span class="icon" data-icon="plus"></span><span>افزودن پارامتر</span></button>
+            </div>
+
+            <div class="action-bar">
+              <button id="restSendButton" class="btn btn-primary" type="button">
+                <span class="icon" data-icon="send"></span><span>ارسال</span>
+              </button>
+              <button id="restSendStop" class="btn btn-danger" type="button" hidden>
+                <span class="icon" data-icon="stop"></span><span>توقف</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        </div>
+
+            <div class="tab-panel" data-world-panel="rest" data-tab-panel="result">
+<section id="restResponseCard" class="card" aria-labelledby="restResponseTitle" hidden>
+          <div class="card-head">
+            <span class="icon" data-icon="chart"></span>
+            <h2 id="restResponseTitle">نتیجه</h2>
+            <span id="restStatusChip" class="status-chip idle">—</span>
+          </div>
+          <div class="card-body">
+            <dl class="stats" aria-label="خلاصه‌ی پاسخ">
+              <div class="stat"><dt>کد وضعیت</dt><dd id="restStatStatus">—</dd></div>
+              <div class="stat"><dt>زمان پاسخ</dt><dd id="restStatTime">—</dd></div>
+              <div class="stat"><dt>حجم</dt><dd id="restStatSize">—</dd></div>
+              <div class="stat"><dt>نتیجه</dt><dd id="restStatResult">—</dd></div>
+            </dl>
+            <p id="restResultNote" class="hint" hidden></p>
+            <div class="rest-response-tools">
+              <div class="segmented" role="radiogroup" aria-label="نمایش بدنه">
+                <label class="segment"><input type="radio" name="restBodyView" value="pretty" checked><span>مرتب</span></label>
+                <label class="segment"><input type="radio" name="restBodyView" value="raw"><span>خام</span></label>
+              </div>
+              <button id="restResponseXlsxButton" class="btn btn-outline btn-small" type="button"><span class="icon" data-icon="download"></span><span>دانلود پاسخ (xlsx)</span></button>
+              <button id="restCallLogButton" class="btn btn-outline btn-small" type="button" hidden><span class="icon" data-icon="download"></span><span>دانلود لاگ کامل</span></button>
+            </div>
+            <div id="restResponseBody" class="rest-response-body" dir="ltr"></div>
+            <details class="inline-details">
+              <summary>هدرهای پاسخ</summary>
+              <div id="restResponseHeaders" class="rest-response-headers" dir="ltr"></div>
+            </details>
+            <div id="restResendWrap" class="rest-resend" hidden>
+              <h3 class="rest-resend-title">ویرایش JSON درخواست و ارسال دوباره</h3>
+              <div class="code-field">
+                <div id="restResendGutter" class="code-gutter" aria-hidden="true"></div>
+                <textarea id="restResendText" class="code-input" rows="10" dir="ltr" spellcheck="false" wrap="off"></textarea>
+                <button class="code-expand" type="button" title="تمام صفحه (Esc برای بستن)" aria-label="تمام صفحه"><span class="icon" data-icon="maximize"></span></button>
+              </div>
+              <div class="rest-body-tools">
+                <button id="restResendFormat" class="btn btn-outline btn-small" type="button">قالب‌بندی JSON</button>
+                <button id="restResendButton" class="btn btn-primary btn-small" type="button"><span class="icon" data-icon="send"></span><span>ارسال دوباره</span></button>
+              </div>
+            </div>
+          </div>
+        </section>
+            <div class="toolbar-actions rest-batch-actions">
+              <button id="restBatchStop" class="btn btn-danger btn-small" type="button" disabled>
+                <span class="icon" data-icon="stop"></span><span>توقف</span>
+              </button>
+              <button id="restBatchDownload" class="btn btn-outline btn-small" type="button" disabled>
+                <span class="icon" data-icon="download"></span><span>دانلود نتایج (xlsx)</span>
+              </button>
+            </div>
+            <dl class="stats" aria-label="خلاصه‌ی ارسال دسته‌ای" hidden id="restBatchStats">
+              <div class="stat"><dt>کل ردیف‌ها</dt><dd id="restStatTotal">0</dd></div>
+              <div class="stat ok"><dt>موفق</dt><dd id="restStatOk">0</dd></div>
+              <div class="stat bad"><dt>ناموفق</dt><dd id="restStatFail">0</dd></div>
+              <div class="stat pending"><dt>ارسال‌نشده</dt><dd id="restStatPending">0</dd></div>
+            </dl>
+            <div class="progress-row" hidden id="restBatchProgressRow">
+              <progress id="restBatchProgress" value="0" max="1"></progress>
+              <span id="restBatchPct" class="progress-pct">0٪</span>
+            </div>
+            <div id="restBatchResultsWrap" class="table-wrap" hidden>
+              <table class="results">
+                <thead id="restResultHead"></thead>
+                <tbody id="restResultBody"></tbody>
+              </table>
+            </div>
+            <p class="hint">نتیجه‌ها از جدیدترین به قدیمی‌ترین نمایش داده می‌شوند؛ فایل دانلودی همه‌ی ردیف‌ها را دارد.</p>
+</div>
+
+        <div class="tab-panel" data-world-panel="rest" data-tab-panel="rules">
+<section id="restRulesCard" class="card" aria-labelledby="restRulesTitle">
+          <div class="card-head">
+            <span class="icon" data-icon="sliders"></span>
+            <h2 id="restRulesTitle">تعیین موفقیت</h2>
+          </div>
+          <div class="card-body">
+            <p class="hint">پیش‌فرض، بازه‌ی وضعیت ۲۰۰ تا ۲۹۹ یعنی موفق. اگر سرویس خطا را با کد ۲۰۰ و فیلدی مثل errorCode برمی‌گرداند، برای آن فیلد قاعده اضافه کنید. قواعد روی آخرین پاسخ دریافت‌شده قابل پیش‌نمایش‌اند.</p>
+            <div class="form-grid rest-rules-range">
+              <label>کد وضعیت از<input id="restStatusMin" type="number" dir="ltr" min="100" max="599" value="200"></label>
+              <label>تا<input id="restStatusMax" type="number" dir="ltr" min="100" max="599" value="299"></label>
+            </div>
+            <div class="table-wrap">
+              <table class="help-table rest-rules-table">
+                <thead><tr><th>مسیر فیلد در پاسخ</th><th>شرط</th><th>مقدار مورد انتظار</th><th></th></tr></thead>
+                <tbody id="restRulesBody"></tbody>
+              </table>
+            </div>
+            <div class="help-actions">
+              <button id="restAddRule" class="btn btn-outline btn-small" type="button"><span class="icon" data-icon="plus"></span><span>افزودن قاعده</span></button>
+              <button id="restTestRulesButton" class="btn btn-outline btn-small" type="button"><span class="icon" data-icon="play"></span><span>پیش‌نمایش روی آخرین پاسخ</span></button>
+            </div>
+            <div id="restRulesPreview" class="summary" hidden></div>
+          </div>
+        </section>
+</div>
+
+        <div class="tab-panel" data-world-panel="rest" data-tab-panel="batch">
+<section id="restBatchCard" class="card" aria-labelledby="restBatchTitle" hidden>
+          <div class="card-head">
+            <span class="icon" data-icon="upload"></span>
+            <h2 id="restBatchTitle">ارسال دسته‌ای با اکسل</h2>
+          </div>
+          <div class="card-body">
+            <p class="hint">فایل نمونه خالی است و فقط ستون «ردیف» دارد. هر ستون دیگری که در فایل بنویسید، به‌صورت یک شیٔ JSON به بدنه‌ی درخواست اضافه می‌شود و برای هر ردیف یک درخواست ارسال می‌شود. آدرس، هدرها و احراز هویت همان تنظیماتی است که خودتان وارد کرده‌اید.</p>
+            <div class="upload-row">
+              <label class="dropzone" id="restDropzone">
+                <span class="icon" data-icon="upload"></span>
+                <span class="dz-title" id="restFileName">فایل اکسل (xlsx) را اینجا رها کنید یا انتخاب کنید</span>
+                <input id="restFileInput" type="file" accept=".xlsx">
+              </label>
+              <div class="upload-actions">
+                <button id="restTemplateButton" class="btn btn-outline" type="button">
+                  <span class="icon" data-icon="download"></span><span>دانلود فایل نمونه</span>
+                </button>
+                <button id="restUploadButton" class="btn btn-outline btn-accent" type="button">
+                  <span class="icon" data-icon="upload"></span><span>بارگذاری و بررسی</span>
+                </button>
+                    <button id="restBulkCallButton" class="btn btn-primary" type="button" disabled>
+                      <span class="icon" data-icon="send"></span><span>فراخوانی سرویس</span>
+                    </button>
+              </div>
+            </div>
+            <div id="restBatchPreview" class="summary" hidden></div>
+            <div id="restBatchTableWrap" class="table-wrap" hidden>
+              <table>
+                <thead id="restPreviewHead"></thead>
+                <tbody id="restPreviewBody"></tbody>
+              </table>
+            </div>
+            <div class="toolbar-actions rest-batch-actions">
+              <button id="restBatchStart" class="btn btn-primary btn-small" type="button" disabled>
+                <span class="icon" data-icon="play"></span><span>شروع ارسال دسته‌ای</span>
+              </button>
+            </div>
+          </div>
+        </section>
+</div>
+      </div>
+
+      <!-- ================= view: dashboard ================= -->
+      <div id="viewDashboard" class="view" hidden>
+        <div class="stepper-bar">
+        <ol id="dashTabs" class="stepper" role="tablist" aria-label="بخش‌های داشبورد">
+          <li><button type="button" class="step" role="tab" data-world="dash" data-tab="report" aria-selected="true"><span class="step-dot"></span><span class="step-text"><b>گزارش</b><small>پایداری، سرعت و اجراها</small></span></button></li>
+          <li><button type="button" class="step" role="tab" data-world="dash" data-tab="test" aria-selected="false" tabindex="-1"><span class="step-dot"></span><span class="step-text"><b>تست دستی</b><small>اجرای یک‌باره‌ی متدها</small></span></button></li>
+          <li><button type="button" class="step" role="tab" data-world="dash" data-tab="schedule" aria-selected="false" tabindex="-1"><span class="step-dot"></span><span class="step-text"><b>زمان‌بندی</b><small>اجرای دوره‌ای تست‌ها</small></span></button></li>
+          <li><button type="button" class="step" role="tab" data-world="dash" data-tab="bale" aria-selected="false" tabindex="-1"><span class="step-dot"></span><span class="step-text"><b>گزارش به بله</b><small>ربات و دریافت‌کنندگان</small></span></button></li>
+        </ol>
+        </div>
+
+        <header class="page-header">
+          <div class="title-block">
+            <h1>داشبورد سرویس‌ها</h1>
+            <p>تست دستی یا زمان‌بندی‌شده‌ی سرویس‌های فراخوانی‌شده، گزارش پایداری و سرعت پاسخ، و گزارش به بله.</p>
+          </div>
+          <button id="dashBack" class="btn btn-outline" type="button">
+            <span class="icon" data-icon="x"></span><span>بازگشت به آزمایش</span>
+          </button>
+        </header>
+
+
+        <div class="tab-panel" data-world-panel="dash" data-tab-panel="test" hidden>
+        <section class="card" aria-labelledby="dashTestTitle">
+          <div class="card-head"><span class="icon" data-icon="play"></span><h2 id="dashTestTitle">تست سرویس‌ها</h2></div>
+          <div class="card-body">
+            <p class="hint">متدهایی که ورودی‌شان ذخیره شده را انتخاب کنید و یک‌بار اجرا کنید.</p>
+            <div class="pick-search">
+              <input id="dashMethodsSearch" type="search" placeholder="جستجوی سرویس یا متد…" aria-label="جستجوی سرویس یا متد" autocomplete="off">
+              <span id="dashMethodsCount" class="hint" aria-live="polite"></span>
+            </div>
+            <div id="dashMethods" class="dash-methods"></div>
+            
+            <div class="help-actions">
+              <button id="dashTestRun" class="btn btn-primary" type="button"><span class="icon" data-icon="play"></span><span>اجرای تست انتخاب‌ها</span></button>
+              <button id="dashTestCancel" class="btn btn-outline btn-small" type="button" hidden>توقف</button>
+            </div>
+            <dl id="dashTestCards" class="test-cards" aria-live="polite" hidden>
+              <div><dt id="dashTestState">پایان یافت</dt><dd id="dashTestDone">0</dd></div>
+              <div class="is-ok"><dt>موفق</dt><dd id="dashTestOk">0</dd></div>
+              <div class="is-fail"><dt>ناموفق</dt><dd id="dashTestFailed">0</dd></div>
+            </dl>
+            <p id="dashTestStatus" class="hint"></p>
+          </div>
+        </section>
+        </div>
+
+        <div class="tab-panel" data-world-panel="dash" data-tab-panel="schedule" hidden>
+        <section class="card" aria-labelledby="dashScheduleTitle">
+          <div class="card-head"><span class="icon" data-icon="zap"></span><h2 id="dashScheduleTitle">زمان‌بندی تست</h2></div>
+          <div class="card-body">
+            <p class="hint">زمان‌بندی فقط وقتی برنامه باز است اجرا می‌شود. فقط متدهایی را زمان‌بندی کنید که داده‌ای را ثبت یا تغییر نمی‌دهند.</p>
+            <div class="dash-toolbar sched-toolbar">
+              <label class="grow">جستجو<input id="schedMethodsSearch" type="search" placeholder="جستجوی سرویس یا متد…" autocomplete="off"></label>
+              <label>نام<input id="schedName" type="text" maxlength="100" placeholder="مثلاً: سهمیه هر ۱۵ دقیقه"></label>
+              <label>بازه
+                <span class="select-wrap"><select id="schedInterval">
+                  <option value="5">هر ۵ دقیقه</option>
+                  <option value="15" selected>هر ۱۵ دقیقه</option>
+                  <option value="30">هر ۳۰ دقیقه</option>
+                  <option value="60">هر ساعت</option>
+                  <option value="360">هر ۶ ساعت</option>
+                  <option value="1440">هر ۲۴ ساعت</option>
+                </select><span class="icon select-chevron" data-icon="chevron" aria-hidden="true"></span></span>
+              </label>
+              <button id="schedSave" class="btn btn-primary" type="button">ذخیره زمان‌بندی</button>
+            </div>
+            <span id="schedMethodsCount" class="hint" aria-live="polite"></span>
+            <div id="schedMethods" class="dash-methods"></div>
+            <div id="schedList" class="dash-list"></div>
+          </div>
+        </section>
+        </div>
+
+        <div class="tab-panel" data-world-panel="dash" data-tab-panel="report">
+        <section class="card" aria-labelledby="dashPeriodTitle">
+          <div class="card-head"><span class="icon" data-icon="sliders"></span><h2 id="dashPeriodTitle">بازه‌ی زمانی</h2></div>
+          <div class="card-body dash-toolbar">
+            <label>بازه
+              <span class="select-wrap"><select id="dashRange">
+                <option value="30m">۳۰ دقیقه گذشته</option>
+                <option value="1h">۱ ساعت گذشته</option>
+                <option value="24h" selected>۲۴ ساعت گذشته</option>
+                <option value="7d">۷ روز گذشته</option>
+                <option value="30d">۳۰ روز گذشته</option>
+                <option value="custom">بازه‌ی دلخواه</option>
+              </select><span class="icon select-chevron" data-icon="chevron" aria-hidden="true"></span></span>
+            </label>
+            <label id="dashFromWrap" hidden>از
+              <input id="dashFrom" type="datetime-local" dir="ltr">
+            </label>
+            <label id="dashToWrap" hidden>تا
+              <input id="dashTo" type="datetime-local" dir="ltr">
+            </label>
+            <label>سرویس
+              <span class="select-wrap"><select id="dashEndpoint"></select><span class="icon select-chevron" data-icon="chevron" aria-hidden="true"></span></span>
+            </label>
+            <label>نوع متد
+              <span class="select-wrap"><select id="dashKind">
+                <option value="">همه</option>
+                <option value="soap">SOAP</option>
+                <option value="rest">REST</option>
+              </select><span class="icon select-chevron" data-icon="chevron" aria-hidden="true"></span></span>
+            </label>
+            <button id="dashRefresh" class="btn btn-primary" type="button">
+              <span class="icon" data-icon="refresh"></span><span>بروزرسانی</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="dashStatsTitle">
+          <div class="card-head"><span class="icon" data-icon="chart"></span><h2 id="dashStatsTitle">گزارش پایداری و سرعت پاسخ</h2></div>
+          <div class="card-body">
+            <div id="dashSummary" class="dash-summary"></div>
+            <div class="table-wrap">
+              <table class="help-table">
+                <thead><tr><th>سرویس</th><th>متد</th><th>تعداد</th><th>میانگین (ms)</th><th>خطاها</th><th>پایداری</th></tr></thead>
+                <tbody id="dashStats"></tbody>
+              </table>
+            </div>
+            <div class="trend-head">
+              <h3>روند فراخوانی‌ها بر اساس کد HTTP</h3>
+              <span id="dashStep" class="hint"></span>
+            </div>
+            <div class="trend-bar">
+              <label>سرویس<span class="select-wrap"><select id="trendEndpoint"></select><span class="icon select-chevron" data-icon="chevron" aria-hidden="true"></span></span></label>
+              <label>بازه<span class="select-wrap"><select id="trendRange"></select><span class="icon select-chevron" data-icon="chevron" aria-hidden="true"></span></span></label>
+              <div class="trend-counts">
+                <div><span>All</span><b id="dashAll">0</b></div>
+                <div class="is-bad"><span>NOT OK</span><b id="dashNotOk">0</b></div>
+              </div>
+            </div>
+            <div id="dashChart" class="trend-chart"></div>
+            <div id="dashLegend" class="trend-legend"></div>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="dashRunsTitle">
+          <div class="card-head"><span class="icon" data-icon="book"></span><h2 id="dashRunsTitle">اجراهای تست</h2></div>
+          <div class="card-body">
+            <div class="table-wrap">
+              <table class="help-table">
+                <thead><tr><th>زمان</th><th>سرویس</th><th>متد</th><th>وضعیت</th><th>زمان پاسخ (ms)</th><th></th></tr></thead>
+                <tbody id="dashRuns"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+        </div>
+
+        <div class="tab-panel" data-world-panel="dash" data-tab-panel="bale" hidden>
+        <section class="card" aria-labelledby="dashBaleTitle">
+          <div class="card-head"><span class="icon" data-icon="send"></span><h2 id="dashBaleTitle">گزارش به بله</h2></div>
+          <div class="card-body">
+            <p class="hint">خلاصه‌ی روزانه و هشدار فوری خرابی برای شناسه‌های زیر ارسال می‌شود. هر کاربر باید ابتدا ربات را شروع کرده باشد.</p>
+            <div class="dash-toolbar">
+              <label>توکن ربات<input id="baleToken" type="password" autocomplete="off" dir="ltr" placeholder="برای تغییر، توکن جدید را وارد کنید"></label>
+              <label>ساعت گزارش روزانه<input id="baleTime" type="time" dir="ltr"></label>
+            </div>
+            <p id="baleHint" class="hint"></p>
+            <label>شناسه‌های بله (هر کدام در یک خط)
+              <textarea id="baleRecipients" rows="3" dir="ltr"></textarea>
+            </label>
+            <div class="help-actions">
+              <button id="baleSave" class="btn btn-primary" type="button">ذخیره تنظیمات بله</button>
+              <button id="baleTest" class="btn btn-outline" type="button">ارسال پیام آزمایشی</button>
+            </div>
+          </div>
+        </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div id="toasts" class="toasts" role="region" aria-live="polite" aria-label="پیام‌ها"></div>
+
+  <dialog id="confirmDialog" class="modal" aria-labelledby="confirmTitle">
+    <form method="dialog">
+      <h2 id="confirmTitle">تأیید</h2>
+      <p id="confirmBody"></p>
+      <div class="modal-actions">
+        <button id="confirmCancel" class="btn btn-outline" value="cancel">انصراف</button>
+        <button id="confirmOk" class="btn btn-primary" value="ok">ادامه</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="schedDialog" class="modal sched-dialog" aria-labelledby="schedDialogTitle">
+    <form method="dialog">
+      <h2 id="schedDialogTitle"></h2>
+      <div id="schedDialogBody"></div>
+      <div class="action-row end"><button class="btn btn-primary" type="submit">بستن</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="reportDialog" class="modal report-dialog" aria-labelledby="reportDialogTitle">
+    <form method="dialog">
+      <h2 id="reportDialogTitle"></h2>
+      <div id="reportDialogBody" class="report-body"></div>
+      <div class="action-row end"><button class="btn btn-primary" type="submit">بستن</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="nameDialog" class="modal" aria-labelledby="nameDialogTitle">
+    <form method="dialog" novalidate>
+      <h2 id="nameDialogTitle">نام پروفایل</h2>
+      <div class="field-title"><label for="nameDialogInput">نام پروفایل</label><span class="field-tag is-required">الزامی</span></div>
+      <input id="nameDialogInput" placeholder="مثلاً: سرویس‌های تجارت داخلی" type="text" maxlength="100" autocomplete="off" aria-describedby="nameDialogError">
+      <p id="nameDialogError" class="field-error-note" hidden></p>
+      <div id="nameDialogAccount" class="account-fields" hidden>
+        <label><span class="field-title">نام کاربری<span class="field-tag is-required">الزامی</span></span>
+          <input id="nameDialogUsername" placeholder="مثلاً: ali.ahmadi (حروف انگلیسی، ۳ تا ۳۲ نویسه)" type="text" dir="ltr" maxlength="32" autocomplete="off" aria-describedby="nameDialogUsernameError">
+        </label>
+        <p id="nameDialogUsernameError" class="field-error-note" hidden></p>
+        <label><span class="field-title">ایمیل<span class="field-tag">اختیاری</span></span>
+          <input id="nameDialogEmail" placeholder="name@example.com" type="email" dir="ltr" maxlength="120" autocomplete="off" aria-describedby="nameDialogEmailError">
+        </label>
+        <p id="nameDialogEmailError" class="field-error-note" hidden></p>
+        <div class="field-title"><span>آواتار</span><span class="field-tag">اختیاری</span></div>
+        <div id="nameDialogAvatars" class="avatar-grid" role="radiogroup" aria-label="آواتار پروفایل"></div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" value="cancel" type="submit">انصراف</button>
+        <button id="nameDialogOk" class="btn btn-primary" value="ok" type="submit">ذخیره</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="tour" class="tour" hidden>
+    <div class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tourTitle">
+      <button id="tourClose" class="tour-close" type="button" aria-label="بستن تور" title="بستن تور" hidden><span class="icon" data-icon="x" aria-hidden="true"></span></button>
+      <p id="tourStep" class="tour-step"></p>
+      <h2 id="tourTitle"></h2>
+      <p id="tourBody" class="tour-body"></p>
+      <div id="tourPoints" class="tour-points"></div>
+      <div id="tourCredits" class="tour-credits"></div>
+      <div id="tourDots" class="tour-dots" aria-hidden="true"></div>
+      <div class="modal-actions">
+        <button id="tourSkip" class="btn btn-outline" type="button">رد کردن</button>
+        <button id="tourBack" class="btn btn-outline" type="button">قبلی</button>
+        <button id="tourNext" class="btn btn-primary" type="button">بعدی</button>
+      </div>
+    </div>
+  </div>
+
+  <dialog id="aboutDialog" class="about-dialog" aria-labelledby="aboutTitle">
+    <div class="about-body">
+      <div class="about-head">
+        <h2 id="aboutTitle">درباره‌ی API Lab</h2>
+        <button id="aboutClose" class="rename-icon" type="button" aria-label="بستن"><span class="icon" data-icon="x"></span></button>
+      </div>
+      <p>API Lab برای فراخوانی سرویس‌های <b>SOAP</b> و <b>REST</b> ساخته شده است. در SOAP لازم نیست XML بنویسید: آدرس سرویس را وارد کنید، متد را انتخاب کنید، فیلدها را پر کنید و ارسال کنید. در REST فعل، آدرس، پارامترها، هدرها، بدنه و احراز هویت را تنظیم کنید و پاسخ را همان لحظه ببینید.</p>
+      <h3>کارهای اصلی</h3>
+      <ul>
+        <li><b>فراخوانی تکی:</b> یک متد را با ورودی‌های خودش اجرا کنید و نتیجه را ببینید.</li>
+        <li><b>فراخوانی دسته‌ای با اکسل:</b> ردیف‌های یک فایل اکسل را یکی‌یکی به سرویس بفرستید؛ نتیجه‌ی هر ردیف در همان فایل ثبت و دانلود می‌شود.</li>
+        <li><b>سرویس‌های فراخوانی‌شده:</b> متدهایی را که کار کرده‌اند ذخیره کنید، ورودی‌هایشان را نگه دارید و هر زمان دوباره اجرا کنید.</li>
+        <li><b>سرویس‌های منتخب:</b> متدهای چند سرویس مختلف را زیر یک نام دلخواه کنار هم بگذارید.</li>
+        <li><b>راهنمای متد:</b> برای هر متد یک فایل Word با نام فارسی ورودی‌ها و ساختار پاسخ بسازید.</li>
+        <li><b>داشبورد:</b> تست دستی یا زمان‌بندی‌شده‌ی متدهای مجاز، پایداری و سرعت پاسخ سرویس‌ها، و گزارش روزانه و هشدار خرابی به بله.</li>
+        <li><b>درخواست‌های REST:</b> درخواست بسازید و اجرا کنید (فعل، پارامترها، هدرها، بدنه JSON/فرم/خام و احراز هویت Basic، Bearer یا کلید API)، قاعده‌ی موفقیت تعریف کنید و درخواست را ذخیره کنید.</li>
+        <li><b>ایمپورت REST:</b> فایل OpenAPI (JSON) و مجموعه‌ی Postman را وارد کنید؛ راهنمای Word هر درخواست را هم بسازید.</li>
+        <li><b>اکسپورت و ایمپورت:</b> سرویس یا متد را به‌صورت فایل برای برنامه ذخیره کنید، یا پروژه‌ی SoapUI (SOAP و REST) را وارد کنید.</li>
+      </ul>
+      <p class="about-note about-light"><b>سبک و بدون نصب:</b> استفاده از این برنامه نیاز به نصب ندارد و با حجم بسیار کم امکان انتقال آن ساده است و با توجه به استفاده‌ی حداقلی از رم و پردازنده در مقایسه با سایر نرم‌افزارها کاملاً بهینه است.</p>
+      <p class="about-note">رمزها و هدرهای محرمانه فقط روی همین دستگاه نگه داشته می‌شوند. فایل‌های اکسپورت را محرمانه نگه دارید.</p>
+      <footer class="about-credits">
+        <p><img class="credit-logo" src="/static/brain-logo.png?v=20261202-1" alt="" aria-hidden="true" width="16" height="16"><span>ایده و طراحی <a class="credit-name" href="https://ble.ir/aattaa" target="_blank" rel="noopener noreferrer" title="https://ble.ir/aattaa" dir="ltr">AATAA</a></span></p>
+        <p><img class="credit-logo" src="/static/python-logo.png?v=20261202-1" alt="" aria-hidden="true" width="16" height="16"><span>قدرت گرفته از پایتون</span></p>
+        <p><span class="credit-sign-icon"><img class="credit-logo-sign" src="/static/claude-logo.png?v=20261202-1" alt="" aria-hidden="true" width="20" height="20"></span><span class="credit-sign">پیاده سازی توسط کلاود</span></p>
+        <p><a class="credit-name" href="https://github.com/ATAYEF/api-lab/issues/new" target="_blank" rel="noopener noreferrer">ارسال بازخورد یا گزارش خطا</a></p>
+        <button id="tourReplay" class="about-extra about-tour-icon" type="button" title="نمایش دوباره‌ی تور معرفی" aria-label="نمایش دوباره‌ی تور معرفی"><span class="icon" data-icon="play"></span></button>
+      </footer>
+      <p class="about-copyright">© ۲۰۲۶ <span dir="ltr">AATAA</span> — همه‌ی حقوق محفوظ است. <span class="about-version">نسخه‌ی ۳.۷.۳</span></p>
+    </div>
+  </dialog>
+  <div id="callTopbar" class="call-topbar" hidden aria-hidden="true"><span></span></div>
+  <div id="callOverlay" class="call-overlay" role="status" aria-live="polite" hidden>
+    <div class="call-card">
+      <div class="call-ring" aria-hidden="true"></div>
+      <strong id="loaderTitle" class="call-title">در حال فراخوانی سرویس</strong>
+      <p id="loaderTime" class="call-time"></p>
+      <p class="hint call-note">منتظر پاسخ سرویس</p>
+      <div class="call-actions">
+        <button id="loaderStop" class="btn btn-danger btn-small" type="button" hidden>لغو</button>
+        <button id="loaderHide" class="btn btn-outline btn-small" type="button">پنهان کردن</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

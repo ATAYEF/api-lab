@@ -90,12 +90,12 @@
       "sha256": "97c23d5fd6bf06b95dd38ea3474de7aba84508471a8600091bb70b83df8f89bd"
     },
     "_internal/ui/app.js": {
-      "size": 303455,
-      "sha256": "ca8e096b50bf2530376455087d06ce2f553248d76f665fd146f8cc44e3fa9e32"
+      "size": 310328,
+      "sha256": "01acac8b969b30e4947555e8af0eb4ad0cba7a8e6ac849adc65ee27c997cdc68"
     },
     "_internal/ui/bale.svg": {
-      "size": 20634,
-      "sha256": "0069dc75043be094cca7ae606c16dae6f95de431a5584b3551ef994f495980af"
+      "size": 20640,
+      "sha256": "c4b95aee2bdb57ece4b91ea899f165f467dba736a6e56ce2ac44a557098c8ee2"
     },
     "_internal/ui/brain-logo.png": {
       "size": 18164,
@@ -110,20 +110,20 @@
       "sha256": "dca797904c389925870886886d8081772a6bdbdbd3b184b248f32c8cb7ae186e"
     },
     "_internal/ui/index.html": {
-      "size": 74672,
-      "sha256": "9dd818d70f23633c887f547155ce4504c68801628a0732c43184a8fdc4a3c1c4"
+      "size": 74669,
+      "sha256": "e2d825f0e6a10615285e088a3bcc5071e9bbd8dbb86f97967ebb8cc61bf21d30"
     },
     "_internal/ui/python-logo.png": {
       "size": 13436,
       "sha256": "1c995cdfc4a218ae506d828ec0dbf28f045e157f84147d6520df892f94bde4eb"
     },
     "_internal/ui/style.css": {
-      "size": 94737,
-      "sha256": "ff22cba150b2e2cfd11e7f2c6f2a1742e2590d24b6bdb075ce0b17813bceaba4"
+      "size": 96586,
+      "sha256": "57e56dacd856d79d3e0d28d10d4272fe6e121245a0167e88d7598c47066b7d89"
     },
     "_internal/ui/Vazirmatn-OFL.txt": {
-      "size": 4391,
-      "sha256": "17e355067c8284f47743a1ee3b1ef7ff684ff0601eda357f9353b10b3016ab31"
+      "size": 4484,
+      "sha256": "49afd4e4bfb3728ad16b7a2882ae0e36bf70e44c1c92de76623cc8cb21d8579f"
     },
     "_internal/ui/Vazirmatn.woff2": {
       "size": 111152,
@@ -143,7 +143,7 @@
     },
     "API-Lab.exe": {
       "size": 2754309,
-      "sha256": "22eb2bc614fb45f3addedadd5a5816ee0f14e042c28cead9fd73dfb7a94188df"
+      "sha256": "d21c2a00c9ec78e026f102974801f92ba982dc11d67b6bf5fccaa3e1a5669653"
     }
   }
 }
