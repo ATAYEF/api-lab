@@ -118,8 +118,8 @@
       "sha256": "1c995cdfc4a218ae506d828ec0dbf28f045e157f84147d6520df892f94bde4eb"
     },
     "_internal/ui/style.css": {
-      "size": 98340,
-      "sha256": "4c97469b104e8b6f69e58775190dfd0b037407953525093254e243cb144082c8"
+      "size": 98327,
+      "sha256": "e00b10db66f60f1c4bd823689768dc7514118afc25aa4f00784ecd5a077acd80"
     },
     "_internal/ui/Vazirmatn-OFL.txt": {
       "size": 4484,
@@ -143,7 +143,7 @@
     },
     "API-Lab.exe": {
       "size": 2754327,
-      "sha256": "1329aca708a902237491dcebc3c5d5c51cf31365a67cd11317ad26260503ed06"
+      "sha256": "eeb0b0fdca89665bc86ad1e9b202a5cda78bf2a42d1d5cef379d76352cd8d83a"
     }
   }
 }

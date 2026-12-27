@@ -375,13 +375,14 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--primary); }
   padding-inline: 18px;
   border-color: transparent;
   border-radius: 999px;
-  background: linear-gradient(135deg, var(--primary), #159b8e);
-  box-shadow: 0 6px 16px rgba(15, 118, 110, 0.22);
+  background: linear-gradient(135deg, #d97706, #ea9a16);
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(190, 108, 5, 0.28);
   transition: background 0.18s, box-shadow 0.18s, transform 0.12s;
 }
 .new-request-button:hover:not(:disabled) {
-  background: linear-gradient(135deg, var(--primary-hover), var(--primary));
-  box-shadow: 0 8px 20px rgba(15, 118, 110, 0.3);
+  background: linear-gradient(135deg, #b45309, #d97706);
+  box-shadow: 0 8px 20px rgba(180, 83, 9, 0.34);
   transform: translateY(-1px);
 }
 .new-request-button:active:not(:disabled) { transform: translateY(1px); }
