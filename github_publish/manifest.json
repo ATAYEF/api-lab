@@ -1,5 +1,5 @@
 {
-  "version": "3.7.8",
+  "version": "3.7.9",
   "files": {
     "_internal/_bz2.pyd": {
       "size": 84760,
@@ -110,8 +110,8 @@
       "sha256": "dca797904c389925870886886d8081772a6bdbdbd3b184b248f32c8cb7ae186e"
     },
     "_internal/ui/index.html": {
-      "size": 75762,
-      "sha256": "fd8d33c1df7bca3edc3ed9303c6770ea7b402eca3b66601d00b1737bff852f04"
+      "size": 75792,
+      "sha256": "f9555bdc093709c750b37296cb724709320f767b9027ee981527cf5b55c21fc9"
     },
     "_internal/ui/python-logo.png": {
       "size": 13436,
@@ -142,8 +142,8 @@
       "sha256": "82a2f9ae1e6146ae3cb0f4bc5a62b7227e0384209d9b1aef86bbcc105912f7cd"
     },
     "API-Lab.exe": {
-      "size": 2754327,
-      "sha256": "eeb0b0fdca89665bc86ad1e9b202a5cda78bf2a42d1d5cef379d76352cd8d83a"
+      "size": 2754408,
+      "sha256": "888a3a7685938455f21adb9bcc290e30cf8745a18db079b96c3695b9f0b6d33c"
     }
   }
 }
