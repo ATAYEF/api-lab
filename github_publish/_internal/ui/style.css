@@ -375,14 +375,16 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--primary); }
   padding-inline: 18px;
   border-color: transparent;
   border-radius: 999px;
-  background: var(--primary);
-  color: var(--on-primary);
-  box-shadow: 0 4px 12px rgba(15, 118, 110, 0.2);
+  background: transparent;
+  border-color: var(--primary);
+  color: var(--primary-text);
+  box-shadow: none;
   transition: background 0.18s, box-shadow 0.18s, transform 0.12s;
 }
 .new-request-button:hover:not(:disabled) {
-  background: var(--primary-hover);
-  box-shadow: 0 5px 14px rgba(15, 118, 110, 0.28);
+  background: var(--primary-soft);
+  border-color: var(--primary-hover);
+  box-shadow: 0 3px 9px rgba(15, 118, 110, 0.12);
   transform: translateY(-1px);
 }
 .new-request-button:active:not(:disabled) { transform: translateY(1px); }
@@ -392,7 +394,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--primary); }
   height: 19px;
   flex-basis: 19px;
   padding: 2px;
-  border: 1px solid rgba(255, 255, 255, 0.55);
+  border: 1px solid currentColor;
   border-radius: 50%;
 }
 .btn-outline { background: var(--surface); border-color: var(--line-strong); color: var(--ink); }
