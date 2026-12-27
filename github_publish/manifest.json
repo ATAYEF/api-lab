@@ -1,5 +1,5 @@
 {
-  "version": "3.7.10",
+  "version": "3.7.11",
   "files": {
     "_internal/_bz2.pyd": {
       "size": 84760,
@@ -118,8 +118,8 @@
       "sha256": "1c995cdfc4a218ae506d828ec0dbf28f045e157f84147d6520df892f94bde4eb"
     },
     "_internal/ui/style.css": {
-      "size": 98301,
-      "sha256": "5c9146fe90d38d9f7b1d4784b6c769e763d6f0d870fd1ac32fc1414a5c508e7a"
+      "size": 98335,
+      "sha256": "efad9d5407f9ba879559d2b2ec8b04ae4312185df129d0573099fad03129cc05"
     },
     "_internal/ui/Vazirmatn-OFL.txt": {
       "size": 4484,
@@ -142,8 +142,8 @@
       "sha256": "82a2f9ae1e6146ae3cb0f4bc5a62b7227e0384209d9b1aef86bbcc105912f7cd"
     },
     "API-Lab.exe": {
-      "size": 2754594,
-      "sha256": "804cea3765bf0509387ae260caa9de7a6376b40349003317ccad9b017227d1c7"
+      "size": 2755172,
+      "sha256": "d707bce04f61f9744c0ebb1e2840d29f1177a60add66ba000d5714a880a90923"
     }
   }
 }

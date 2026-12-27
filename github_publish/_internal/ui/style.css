@@ -1221,7 +1221,7 @@ input.side-search:focus { border-color: #6fd6c8; }
   color: var(--muted); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
 }
 .mode-tab:hover { border-color: var(--line-strong); color: var(--ink); }
-.mode-tab.is-active { background: var(--primary, #0e766e); border-color: var(--primary, #0e766e); color: #fff; }
+.mode-tab.is-active { background: var(--side); border-color: var(--side); color: var(--side-ink); box-shadow: 0 4px 12px rgba(18, 32, 42, 0.18); }
 /* while the REST world is open, the SOAP-only sidebar panels make room for the REST panel */
 /* the REST world keeps the same menu: its called-services list sits under the same tab; the selected-services tab is SOAP only */
 .app.mode-rest #panelCalled, .app.mode-rest #panelCustom, .app.mode-rest #tabCustom { display: none; }
