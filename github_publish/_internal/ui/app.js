@@ -637,6 +637,21 @@ async function saveMethodName() {
 async function selectMethod(name) {
   const operation = state.operations.find((item) => item.name === name);
   if (!operation) return;
+  if (!Array.isArray(operation.fields) || operation.fields.length === 0) {
+    try {
+      const credentials = transportPayload();
+      const fresh = await postJson("/api/discover", {
+        endpoint: el("endpoint").value.trim(),
+        headers: collectRuntimeHeaders(),
+        ...credentials,
+        cached: false,
+      });
+      const updated = (fresh.operations || []).find((item) => item.name === name);
+      if (updated) Object.assign(operation, updated);
+    } catch (error) {
+      showMessage(error.message);
+    }
+  }
   if (state.currentOp) soapProfileState();  // keeps what the method being left holds
   const key = memoryKey(state.discoveredEndpoint, operation.name);
   const remembered = lastInputs.soap[key];
@@ -877,98 +892,175 @@ function downloadHelp() {
 
 /* ----- parameters card: the profile builder ----- */
 
+function soapFields(operation, values) {
+  return operation.fields.map(source => {
+    const field = { ...source, name: source.element, constant: values[source.element] || "", children: [] };
+    if (!field.complex) return field;
+    const groups = new Map();
+    for (const child of source.children || []) {
+      const parent = child.name.slice(0, -child.element.length - 1);
+      if (!groups.has(parent)) groups.set(parent, []);
+      groups.get(parent).push(child);
+    }
+    function expand(group, schema) {
+      const children = groups.get(schema) || [];
+      group.hasInputs = children.some(child => !child.complex ||
+        source.children.some(leaf => !leaf.complex && leaf.name.startsWith(child.name + ".")));
+      const count = Number(values["@" + group.name]);
+      group.count = group.array && group.hasInputs && Number.isInteger(count) && count > 0 && count <= 999 ? count : 1;
+      for (let n = 1; n <= group.count; n++) {
+        const prefix = group.name + (n === 1 ? "" : "." + n);
+        for (const child of children) {
+          const name = prefix + "." + child.element;
+          const item = { ...child, name, schema: child.name, parent: group, number: n, constant: values[name] || "" };
+          field.children.push(item);
+          if (item.complex) expand(item, child.name);
+        }
+      }
+    }
+    expand(field, field.name);
+    return field;
+  });
+}
+
+function soapButton(text, title, action) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "soap-control";
+  button.textContent = text;
+  button.title = title;
+  button.setAttribute("aria-label", title);
+  button.addEventListener("click", action);
+  return button;
+}
+
+function soapDeleteButton(label, action) {
+  const button = soapButton("", label, action);
+  button.classList.add("soap-delete");
+  button.append(iconElement("trash"));
+  return button;
+}
+
+function changeSoapRows(group, remove = 0) {
+  const values = soapConstantValues();
+  const key = group.name;
+  if (remove) {
+    const prefix = key + ".";
+    function shifted(path) {
+      if (!path.startsWith(prefix)) return path;
+      const tail = path.slice(prefix.length);
+      const match = tail.match(/^(\d+)\./);
+      const n = match ? Number(match[1]) : 1;
+      if (n < remove) return path;
+      if (n === remove) return null;
+      return prefix + (n === 2 ? "" : (n - 1) + ".") + tail.slice(match[0].length);
+    }
+    const folded = [...soapFolded].map(shifted);
+    soapFolded.clear();
+    folded.filter(Boolean).forEach(path => soapFolded.add(path));
+    const original = Object.entries(values);
+    for (const [name] of original) delete values[name];
+    for (const [name, value] of original) {
+      const marker = name.startsWith("@") ? "@" : "";
+      const path = shifted(name.slice(marker.length));
+      if (path) values[marker + path] = value;
+    }
+  }
+  values["@" + key] = String(group.count + (remove ? -1 : 1));
+  const labels = new Map();
+  eachParam((name, item) => labels.set(name, item.label));
+  state.fields = soapFields(state.currentOp, values);
+  eachParam((name, item) => { item.label = labels.get(name); });
+  soapFolded.delete(key);
+  markMappingChanged();
+  renderMapping();
+  refreshFormProfileDirty();
+  const target = remove ? key : key + "." + values["@" + key];
+  const row = [...el("mappingBody").rows].find(row => row.dataset.group === target);
+  const first = !remove && [...el("mappingBody").querySelectorAll("td.constant input")]
+    .find(box => box.getAttribute("aria-label")?.replace(/^مقدار ثابت /, "").startsWith(target + ".") && box.getClientRects().length);
+  const control = first || (remove ? row : row?.nextElementSibling)?.querySelector("button");
+  control?.scrollIntoView({ block: "center", inline: "nearest" });
+  control?.focus({ preventScroll: true });
+}
+
+const soapFolded = new Set();
+
+function simpleSoapList(field, input, td) {
+  const parts = input.value.split(/[,;،]+|\n/).map(x => x.trim());
+  input.hidden = true;
+  const header = document.createElement("div");
+  const body = document.createElement("div");
+  header.className = "soap-tools";
+  td.append(header, body);
+  const key = field.name;
+  function sync() {
+    input.value = parts.join("\n");
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  function draw() {
+    body.hidden = soapFolded.has(key);
+    const toggle = soapButton(parts.length.toLocaleString("fa") + " مقدار", field.element, () => {
+      if (!soapFolded.delete(key)) soapFolded.add(key);
+      draw();
+    });
+    toggle.prepend(iconElement("chevron"));
+    toggle.setAttribute("aria-expanded", String(!body.hidden));
+    const add = soapButton("＋ مقدار", "افزودن مقدار " + key, () => {
+      parts.push("");
+      sync();
+      soapFolded.delete(key);
+      draw();
+      body.lastElementChild.firstChild.focus();
+    });
+    add.disabled = input.disabled;
+    header.replaceChildren(toggle, add);
+    body.replaceChildren();
+    parts.forEach((value, i) => {
+      const line = document.createElement("div");
+      line.className = "soap-tools";
+      const box = document.createElement("input");
+      box.type = "text";
+      box.dir = "ltr";
+      box.disabled = input.disabled;
+      box.placeholder = input.disabled ? input.placeholder : "مقدار " + (i + 1).toLocaleString("fa");
+      box.setAttribute("aria-label", key + " " + (i + 1));
+      box.value = value;
+      box.oninput = () => { parts[i] = box.value; sync(); };
+      box.onpaste = event => {
+        const items = event.clipboardData.getData("text").split(/[,;،\n]+/).map(x => x.trim()).filter(Boolean);
+        if (items.length < 2) return;
+        event.preventDefault();
+        parts.splice(i, 1, ...items);
+        sync();
+        draw();
+      };
+      line.append(box);
+      if (parts.length > 1) line.append(soapDeleteButton("حذف مقدار " + (i + 1), () => {
+        parts.splice(i, 1);
+        sync();
+        draw();
+      }));
+      body.append(line);
+    });
+  }
+  input.addEventListener("listmode", draw);
+  draw();
+}
+
 function openMapping(operation, prefill) {
   refreshHelpCard();
   state.profileDirty = false;
   const constants = prefill ? prefill.constants : {};
   state.draftHeaders = prefill && prefill.headers ? prefill.headers.map((item) => ({ ...item })) : [];
   renderDraftHeaders();
-  state.fields = operation.fields.map((field) => {
-    const item = {
-      ...field,
-      constant: String(constants[field.element] || ""),
-      children: (field.children || []).map((child) => ({ ...child, constant: String(constants[child.name] || "") })),
-    };
-    if (repeatTargetInfo(item)) item.repeatRows = makeRepeatRows(item);
-    return item;
-  });
+  soapFolded.clear();
+  state.fields = soapFields(operation, constants);
   el("mappingCard").hidden = false;
   renderMapping();
   loadParamLabels(operation);  // the Persian names come from the method help; the table fills in when they arrive
   syncManualForm();
   renderServices();
-}
-
-const ROWS_MARK = "{{ROWS}}";
-
-function decodeRepeatValues(value) {
-  const text = String(value || "").trim();
-  if (!text.startsWith(ROWS_MARK)) return [text];
-  try {
-    const values = JSON.parse(text.slice(ROWS_MARK.length));
-    return Array.isArray(values) ? values.map((item) => String(item ?? "")) : [text];
-  } catch (_error) {
-    return [text];
-  }
-}
-
-function repeatTargetInfo(field) {
-  if (!field?.complex) return null;
-  const children = field.children || [];
-  const indexes = orderedChildIndexes(children);
-  if (field.array) {
-    return { childIndex: null, leaves: indexes.filter((index) => !children[index].complex) };
-  }
-  const childIndex = indexes.find((index) => children[index].complex && children[index].array);
-  if (childIndex === undefined) return null;
-  const depth = children[childIndex].depth || 1;
-  return {
-    childIndex,
-    leaves: indexes.filter((index) => index > childIndex && (children[index].depth || 1) > depth && !children[index].complex),
-  };
-}
-
-function repeatLeafChildren(field, targetInfo = repeatTargetInfo(field)) {
-  return targetInfo ? targetInfo.leaves.map((index) => field.children[index]) : [];
-}
-
-function makeRepeatRows(field) {
-  const leaves = repeatLeafChildren(field);
-  const values = leaves.map((child) => decodeRepeatValues(child.constant));
-  const count = Math.max(1, ...values.map((items) => items.length));
-  return Array.from({ length: count }, (_item, rowIndex) => ({
-    values: Object.fromEntries(leaves.map((child, leafIndex) => {
-      const items = values[leafIndex];
-      return [child.name, items[rowIndex] ?? (items.length === 1 ? items[0] : "")];
-    })),
-  }));
-}
-
-function addRepeatRow(field) {
-  const info = repeatTargetInfo(field);
-  if (!info) return false;
-  const values = Object.fromEntries(repeatLeafChildren(field, info).map((child) => [child.name, ""]));
-  if (!field.repeatRows) field.repeatRows = makeRepeatRows(field);
-  field.repeatRows.push({ values });
-  markMappingChanged();
-  renderMapping();
-  return true;
-}
-
-function repeatRowValue(field, rowIndex, child) {
-  const row = field.repeatRows?.[rowIndex];
-  return row ? String(row.values[child.name] ?? "") : "";
-}
-
-function repeatValueProxy(field, rowIndex, child) {
-  const proxy = { ...child };
-  Object.defineProperty(proxy, "constant", {
-    get: () => repeatRowValue(field, rowIndex, child),
-    set: (value) => {
-      if (field.repeatRows?.[rowIndex]) field.repeatRows[rowIndex].values[child.name] = String(value ?? "");
-    },
-  });
-  return proxy;
 }
 
 /* a value typed in the table makes the parameter a constant; an empty value means the form or the Excel file gives it */
@@ -990,7 +1082,7 @@ function markMappingChanged() {
 
 // a field that may repeat (a list) takes several values: one for each line, or separated by commas
 function listLabel(field) {
-  return field.array ? `${field.xsd_type} (لیست؛ چند مقدار)` : field.xsd_type;
+  return field.array ? `${field.xsd_type} (لیست)` : field.xsd_type;
 }
 
 // "if there is no value": nothing is sent (the default), an empty element <Name></Name>, or a nil element
@@ -1025,11 +1117,13 @@ function emptyChoiceCell(field, input) {
       ? valuePlaceholder(field)
       : field.constant === NULL_MARK ? "null ارسال می‌شود" : "خالی ارسال می‌شود";
     if (mark) input.value = "";
+
   };
   select.addEventListener("change", () => {
     const wasConstant = field.constant.trim() !== "";
     field.constant = select.value;
     sync();
+    if (field.array) input.dispatchEvent(new Event("listmode"));
     state.profile = null;
     state.profileDirty = true;
     if (wasConstant !== (field.constant.trim() !== "")) markMappingChanged();
@@ -1073,44 +1167,6 @@ function paramLabelCell(key, item) {
   return td;
 }
 
-// a parameter "has data" when it has a fixed value (a mark of the last column is not a value) or a Persian name
-function hasParamData(item) {
-  const value = isMark(item.constant) ? "" : String(item.constant ?? "").trim();
-  return value !== "" || String(item.label ?? "").trim() !== "";
-}
-
-// the indexes of an object's rows in the order they are shown: inside every level, the rows with data come first.
-// The rows are flat with a depth, so the tree is rebuilt, its siblings are ordered (the order inside each part is kept)
-// and it is flattened again: an object stays above its own fields, and counts as having data when one of them has.
-function orderedChildIndexes(children) {
-  const root = { kids: [] };
-  const open = [root];  // open[d] is the last row seen at depth d
-  children.forEach((child, index) => {
-    const depth = Math.max(1, child.depth || 1);
-    open.length = Math.min(open.length, depth);
-    const node = { index, child, kids: [] };
-    (open[depth - 1] || root).kids.push(node);
-    open[depth] = node;
-  });
-  const filled = (node) => (node.kids.length ? node.kids.some(filled) : !node.child.complex && hasParamData(node.child));
-  const flatten = (nodes) => [...nodes.filter(filled), ...nodes.filter((node) => !filled(node))]
-    .flatMap((node) => [node.index, ...flatten(node.kids)]);
-  return flatten(root.kids);
-}
-
-// the indexes of the table's fields in the order they are shown: the fields with data first, the others below
-function orderedFieldIndexes() {
-  const filled = (field) => {
-    if (!field.complex) return hasParamData(field);
-    if (repeatTargetInfo(field) && field.repeatRows) {
-      return field.repeatRows.some((row) => Object.values(row.values || {}).some((value) => String(value ?? "").trim() !== ""));
-    }
-    return (field.children || []).some((child) => !child.complex && hasParamData(child));
-  };
-  const all = state.fields.map((field, index) => index);
-  return [...all.filter((index) => filled(state.fields[index])), ...all.filter((index) => !filled(state.fields[index]))];
-}
-
 const hiddenSoapParams = new Map();
 
 function renderMapping() {
@@ -1142,180 +1198,153 @@ function renderMapping() {
     return row;
   }
   el("mappingBody").replaceChildren(
-    ...orderedFieldIndexes().flatMap((index) => {
-      const field = state.fields[index];
+    // Preserve the WSDL order regardless of labels and entered values.
+    ...state.fields.flatMap((field, index) => {
       const name = cell(field.element, "name");
       const type = cell(field.complex ? (field.array ? "پیچیده/لیست" : "پیچیده") : listLabel(field), "type");
       if (field.complex) {
         const rows = [];
-        const childIndexes = orderedChildIndexes(field.children || []);
-        const renderChildren = (rowIndex = null, indexes = childIndexes) => {
-          let hiddenDepth = null;
-          indexes.forEach((childIndex) => {
-            const child = field.children[childIndex];
-            const childName = cell(child.element, "name child-name");
-            childName.style.paddingInlineStart = `${child.depth * 16}px`;
-            if (rowIndex !== null) {
-              const badge = document.createElement("small");
-              badge.className = "soap-repeat-row-label";
-              badge.textContent = `ردیف ${faNum(rowIndex + 1)}`;
-              childName.append(badge);
+        // Frame only visible rows so collapsing or hiding the last field closes the border.
+        let previous, previousList;
+        function frame(row, group, number) {
+          if (row.hidden) return;
+          let list;
+          // The nearest list sets the tint. The outermost list owns one continuous frame.
+          for (let owner = group; owner; owner = owner.parent) {
+            if (owner.array && number) {
+              if (!list) row.dataset.item = number % 2 ? "odd" : "even";
+              list = owner;
             }
-            const childType = cell(child.complex ? (child.array ? "پیچیده/لیست" : "پیچیده") : listLabel(child), "type");
-            if (hiddenDepth !== null && child.depth <= hiddenDepth) hiddenDepth = null;
-            const hiddenByParent = hidden.has(field.element) || hiddenDepth !== null;
-            if (child.complex) {
-              rows.push(mappingRow(child.name, hiddenByParent, childName, cell("", "muted"), childType, cell("ساختار", "muted"), cell("", "muted")));
-              if (hiddenDepth === null && hidden.has(child.name)) hiddenDepth = child.depth;
-              return;
-            }
-            const childValueCell = document.createElement("td");
-            childValueCell.className = "constant";
-            const valueField = rowIndex === null ? child : repeatValueProxy(field, rowIndex, child);
-            const childInput = valueInput(valueField);
-            childInput.value = isMark(valueField.constant) ? "" : valueField.constant;
-            childInput.dataset.child = rowIndex === null ? `${index}:${childIndex}` : `${index}:${rowIndex}:${childIndex}`;
-            if (rowIndex !== null) childInput.dataset.repeatChild = "true";
-            childInput.setAttribute("aria-label", `مقدار ثابت ${child.name}`);
-            childInput.dataset.name = child.element;
-            childInput.dataset.column = child.name;
-            childValueCell.append(childInput);
-            const firstLeafIndex = repeatTargetInfo(field)?.leaves[0];
-            if (rowIndex !== null && rowIndex > 0 && childIndex === firstLeafIndex) {
-              const remove = document.createElement("button");
-              remove.type = "button";
-              remove.className = "btn soap-repeat-remove";
-              remove.title = "حذف این ردیف";
-              remove.setAttribute("aria-label", "حذف این ردیف");
-              remove.append(iconElement("x"));
-              remove.addEventListener("click", () => {
-                field.repeatRows.splice(rowIndex, 1);
-                markMappingChanged();
-                renderMapping();
-              });
-              childValueCell.append(remove);
-            }
-            checkConstantInput(childInput, child.element);
-            rows.push(mappingRow(`${child.name}:${rowIndex ?? 0}`, hiddenByParent, childName, paramLabelCell(child.name, child), childType, childValueCell, emptyChoiceCell(valueField, childInput)));
-          });
-        };
-        const repeatInfo = repeatTargetInfo(field);
-        if (repeatInfo) {
-          if (!field.repeatRows?.length) field.repeatRows = makeRepeatRows(field);
-          const valueCell = document.createElement("td");
-          valueCell.className = "soap-repeat-list-cell";
-          const list = document.createElement("section");
-          list.className = `soap-repeat-list soap-repeat-list-${index % 6}`;
-          const listHead = document.createElement("div");
-          listHead.className = "soap-repeat-list-head";
-          const listTitle = document.createElement("strong");
-          listTitle.textContent = repeatInfo.childIndex === null ? field.element : field.children[repeatInfo.childIndex].element;
-          const listCount = document.createElement("span");
-          listCount.className = "soap-repeat-list-count";
-          listCount.textContent = `${faNum(field.repeatRows.length)} مقدار`;
-          const add = document.createElement("button");
-          add.type = "button";
-          add.className = "btn soap-repeat-add";
-          add.title = "افزودن مقدار";
-          add.setAttribute("aria-label", "افزودن مقدار");
-          add.append(iconElement("plus"), document.createTextNode("افزودن مقدار"));
-          add.addEventListener("click", () => addRepeatRow(field));
-          const collapse = document.createElement("button");
-          collapse.type = "button";
-          collapse.className = "btn soap-repeat-collapse";
-          collapse.textContent = "جمع کردن";
-          collapse.setAttribute("aria-expanded", "true");
-          const listBody = document.createElement("div");
-          listBody.className = "soap-repeat-list-body";
-          collapse.addEventListener("click", () => {
-            const collapsed = listBody.hidden;
-            listBody.hidden = !collapsed;
-            collapse.setAttribute("aria-expanded", String(collapsed));
-            collapse.textContent = collapsed ? "جمع کردن" : "باز کردن";
-          });
-          listHead.append(listTitle, listCount, add, collapse);
-          const leaves = repeatLeafChildren(field, repeatInfo);
-          field.repeatRows.forEach((_row, rowIndex) => {
-            const card = document.createElement("div");
-            card.className = "soap-repeat-item";
-            const itemHead = document.createElement("div");
-            itemHead.className = "soap-repeat-item-head";
-            itemHead.append(document.createTextNode(`مقدار ${faNum(rowIndex + 1)}`));
-            {
-              const remove = document.createElement("button");
-              remove.type = "button";
-              remove.className = "btn soap-repeat-remove";
-              remove.title = "حذف این مقدار";
-              remove.setAttribute("aria-label", "حذف این مقدار");
-              remove.append(iconElement("x"));
-              remove.addEventListener("click", () => {
-                field.repeatRows.splice(rowIndex, 1);
-                markMappingChanged();
-                renderMapping();
-              });
-              itemHead.append(remove);
-            }
-            card.append(itemHead);
-            const itemFields = document.createElement("div");
-            itemFields.className = "soap-repeat-item-fields";
-            leaves.forEach((child) => {
-              const valueField = repeatValueProxy(field, rowIndex, child);
-              const control = document.createElement("label");
-              control.className = "soap-repeat-control";
-              const label = document.createElement("span");
-              label.textContent = child.label || child.element;
-              const input = valueInput(valueField);
-              input.value = isMark(valueField.constant) ? "" : valueField.constant;
-              input.dataset.child = `${index}:${rowIndex}:${field.children.indexOf(child)}`;
-              input.dataset.repeatChild = "true";
-              input.dataset.name = child.element;
-              input.dataset.column = child.name;
-              input.setAttribute("aria-label", `مقدار ${child.name}`);
-              checkConstantInput(input, child.element);
-              control.append(label, input);
-              itemFields.append(control);
-            });
-            card.append(itemFields);
-            listBody.append(card);
-          });
-          list.append(listHead, listBody);
-          valueCell.append(list);
-          if (repeatInfo.childIndex !== null) {
-            rows.push(mappingRow(field.element, false, name, cell("", "muted"), type, cell("ساختار؛ فیلدهای زیر در جدول", "muted"), cell("", "muted")));
-            const target = field.children[repeatInfo.childIndex];
-            const targetDepth = target.depth || 1;
-            const subtree = childIndexes.filter((candidate) => candidate === repeatInfo.childIndex || (candidate > repeatInfo.childIndex && (field.children[candidate].depth || 1) > targetDepth));
-            const before = childIndexes.filter((candidate) => candidate < repeatInfo.childIndex && !subtree.includes(candidate));
-            const after = childIndexes.filter((candidate) => candidate > repeatInfo.childIndex && !subtree.includes(candidate));
-            renderChildren(null, before);
-            const targetName = cell(target.element, "name child-name");
-            targetName.style.paddingInlineStart = `${target.depth * 16}px`;
-            const titleAdd = document.createElement("button");
-            titleAdd.type = "button";
-            titleAdd.className = "btn soap-repeat-title-add";
-            titleAdd.title = "افزودن مقدار";
-            titleAdd.setAttribute("aria-label", "افزودن مقدار");
-            titleAdd.append(iconElement("plus"));
-            titleAdd.addEventListener("click", () => addRepeatRow(field));
-            targetName.append(titleAdd);
-            rows.push(mappingRow(target.name, hidden.has(field.element), targetName, cell("", "muted"), cell("پیچیده/لیست", "type"), valueCell, cell("", "muted")));
-            renderChildren(null, after);
-          } else {
-          const titleAdd = document.createElement("button");
-          titleAdd.type = "button";
-          titleAdd.className = "btn soap-repeat-title-add";
-          titleAdd.title = "افزودن مقدار";
-          titleAdd.setAttribute("aria-label", "افزودن مقدار");
-          titleAdd.append(iconElement("plus"));
-          titleAdd.addEventListener("click", () => addRepeatRow(field));
-          name.append(titleAdd);
-          rows.push(mappingRow(field.element, false, name, cell("", "muted"), type, valueCell, cell("", "muted")));
+            number = owner.number;
           }
-        } else {
-          rows.push(mappingRow(field.element, false, name, cell("", "muted"), type, cell("ساختار؛ فیلدهای زیر در جدول", "muted"), cell("", "muted")));
-          renderChildren();
+          if (list !== previousList) {
+            if (previousList) previous.classList.add("soap-item-end");
+            if (list) row.classList.add("soap-item-start");
+            previousList = list;
+          }
+          const depth = group.depth || 0;
+          row.dataset.level = depth;
+          if (previous && (row.classList.contains("soap-group") || previous.dataset.level !== row.dataset.level)) {
+            previous.classList.add("soap-end");
+          }
+          previous = row;
         }
-        return rows;
+        const addButtons = new Map();
+        function groupRow(group, title, kind, invisible, foldedParent = false) {
+          const folded = soapFolded.has(group.name);
+          const toggle = soapButton(group.element, group.name, () => {
+            if (!soapFolded.delete(group.name)) soapFolded.add(group.name);
+            renderMapping();
+            const current = [...el("mappingBody").rows].find(item => item.dataset.group === group.name);
+            current?.querySelector("[aria-expanded]")?.focus({ preventScroll: true });
+          });
+          const caption = document.createElement("bdi");
+          caption.className = "soap-group-caption";
+          caption.textContent = group.element;
+          toggle.replaceChildren(iconElement("chevron"), caption);
+          toggle.setAttribute("aria-expanded", String(!folded));
+          title.replaceChildren(toggle);
+          const tools = cell("", "soap-actions");
+          if (group.array && !group.hasInputs) {
+            tools.textContent = "فیلد قابل ورود در ساختار دریافتی پیدا نشد";
+            tools.classList.add("muted");
+          } else if (group.array) {
+            const add = soapButton("＋ افزودن ردیف", "افزودن ردیف " + group.name, () => changeSoapRows(group));
+            add.disabled = group.count >= 999;
+            add.classList.add("soap-add-row");
+            addButtons.set(group, add);
+            tools.append(add);
+          }
+          if (group.array && group.hasInputs) {
+            const count = document.createElement("span");
+            count.className = "soap-list-count";
+            count.textContent = group.count.toLocaleString("fa") + " ردیف";
+            toggle.append(count);
+            toggle.setAttribute("aria-label", group.name + "، " + count.textContent);
+          }
+          const row = mappingRow(group.name, invisible, title, cell(""), kind, tools, cell(""));
+          row.classList.add("soap-group");
+          if (group.array) row.classList.add("soap-list");
+          if (foldedParent) row.hidden = true;
+          // Include the header in the frame even when its rows are collapsed.
+          frame(row, group, group.array ? 1 : undefined);
+          row.dataset.group = group.name;
+          rows.push(row);
+        }
+        groupRow(field, name, type, false);
+        const seen = new Set();
+        field.children.forEach((child, childIndex) => {
+          let hiddenByParent = false, foldedParent = false;
+          for (let ancestor = child.parent; ancestor; ancestor = ancestor.parent) {
+            if (soapFolded.has(ancestor.name)) foldedParent = true;
+            if (hidden.has(ancestor.name)) hiddenByParent = true;
+          }
+          const group = child.parent;
+          const n = child.number;
+          const id = group.name + "." + n;
+          if (group.array && group.hasInputs && !seen.has(id)) {
+            seen.add(id);
+            const bar = cell("", "soap-bar");
+
+            bar.colSpan = 5;
+            const label = "ردیف " + n.toLocaleString("fa");
+            const badge = document.createElement("span");
+            badge.className = "soap-item-number";
+            badge.textContent = label;
+            const fieldName = document.createElement("bdi");
+            fieldName.className = "soap-item-field";
+            fieldName.textContent = group.element;
+            fieldName.title = group.name;
+            const header = document.createElement("div");
+            header.className = "soap-row-header";
+            const identity = document.createElement("div");
+            identity.className = "soap-row-identity";
+            identity.append(badge, fieldName);
+            header.append(identity);
+            bar.append(header);
+            const actions = cell("", "soap-row-actions");
+            const row = tableRow(bar, actions);
+            row.classList.add("soap-row-title");
+            row.dataset.group = id;
+            row.hidden = foldedParent || (hiddenByParent && !showHidden);
+            if (!row.hidden && n > 1 && n === group.count) {
+              header.append(addButtons.get(group));
+            }
+            if (group.count > 1) actions.append(soapDeleteButton("حذف " + label + " از " + group.element, () => changeSoapRows(group, n)));
+            frame(row, group, n);
+            rows.push(row);
+          }
+          const childName = cell(child.element, "name child-name");
+          const childType = cell(child.complex ? (child.array ? "لیست" : "آبجکت") : listLabel(child), "type");
+          if (child.complex) {
+            groupRow(child, childName, childType, hiddenByParent, foldedParent);
+            return;
+          }
+          const childValueCell = document.createElement("td");
+          childValueCell.className = "constant";
+          const childInput = valueInput(child);
+          childInput.value = isMark(child.constant) ? "" : child.constant;
+          childInput.dataset.child = `${index}:${childIndex}`;
+          childInput.setAttribute("aria-label", `مقدار ثابت ${child.name}`);
+          childInput.dataset.name = child.element;
+          childInput.dataset.column = child.name;
+          childValueCell.append(childInput);
+          checkConstantInput(childInput, child.element);
+          rows.push(mappingRow(child.name, hiddenByParent, childName, paramLabelCell(child.schema, child), childType, childValueCell, emptyChoiceCell(child, childInput)));
+          if (foldedParent) rows.at(-1).hidden = true;
+          frame(rows.at(-1), group, n);
+          if (child.array) simpleSoapList(child, childInput, childValueCell);
+        });
+        previous?.classList.add("soap-end");
+        if (previousList) previous.classList.add("soap-item-end");
+        return rows.flatMap(row => {
+          if (!row.classList.contains("soap-item-start")) return [row];
+          const gap = cell("", "soap-gap");
+          gap.colSpan = 6;
+          const spacer = tableRow(gap);
+          spacer.setAttribute("aria-hidden", "true");
+          return [spacer, row];
+        });
       }
       const valueCell = document.createElement("td");
       valueCell.className = "constant";
@@ -1327,7 +1356,9 @@ function renderMapping() {
       input.dataset.column = field.element;
       valueCell.append(input);
       checkConstantInput(input, field.element);
-      return [mappingRow(field.element, false, name, paramLabelCell(field.element, field), type, valueCell, emptyChoiceCell(field, input))];
+      const choice = emptyChoiceCell(field, input);
+      if (field.array) simpleSoapList(field, input, valueCell);
+      return [mappingRow(field.element, false, name, paramLabelCell(field.element, field), type, valueCell, choice)];
     }),
   );
 }
@@ -1337,7 +1368,7 @@ function eachParam(callback) {
   for (const field of state.fields) {
     if (field.complex) {
       for (const child of field.children || []) {
-        if (!child.complex) callback(child.name, child);
+        if (!child.complex) callback(child.schema, child);
       }
     } else {
       callback(field.element, field);
@@ -1357,8 +1388,6 @@ async function loadParamLabels(operation) {
   }
   if (state.currentOp !== operation) return;  // another method was opened while this one was read
   applyParamLabels(labels);
-  // the rows with a name go to the top; a table the user is typing in is not moved under the cursor
-  if (!el("mappingBody").contains(document.activeElement)) renderMapping();
 }
 
 // labels: a Map from the parameter name to its Persian name; a name that is not in it keeps what it has
@@ -1413,12 +1442,8 @@ function onMappingInput(event) {
     const [parentIndex, rowIndex, childIndex] = indexes.length === 3 ? indexes : [indexes[0], null, indexes[1]];
     const child = state.fields[parentIndex].children[childIndex];
     const field = state.fields[parentIndex];
-    const previous = rowIndex === null ? child.constant : repeatRowValue(field, rowIndex, child);
-    if (rowIndex === null) child.constant = target.value;
-    else {
-      field.repeatRows[rowIndex].values[child.name] = target.value;
-      if (rowIndex === 0) child.constant = target.value;
-    }
+    const previous = child.constant;
+    child.constant = target.value;
     state.profile = null;
     state.profileDirty = true;
     if ((previous.trim() !== "") !== (target.value.trim() !== "")) markMappingChanged();
@@ -1438,20 +1463,13 @@ function collectConstants() {
   const constants = {};
   for (const field of state.fields) {
     if (isConstant(field)) constants[field.element] = field.constant.trim();
-    const repeatInfo = repeatTargetInfo(field);
-    if (repeatInfo && field.repeatRows) {
-      const repeatedNames = new Set(repeatLeafChildren(field, repeatInfo).map((child) => child.name));
-      for (const child of repeatLeafChildren(field, repeatInfo)) {
-        const values = field.repeatRows.map((row) => String(row.values[child.name] ?? "").trim());
-        constants[child.name] = values.length > 1 ? ROWS_MARK + JSON.stringify(values) : (values[0] || "");
-      }
-      for (const child of field.children || []) {
-        if (!repeatedNames.has(child.name) && isChildConstant(child)) constants[child.name] = child.constant.trim();
-      }
-      continue;
-    }
     for (const child of field.children || []) {
       if (isChildConstant(child)) constants[child.name] = child.constant.trim();
+    }
+  }
+  for (const field of state.fields) {
+    for (const group of [field, ...field.children]) {
+      if (group.count > 1) constants["@" + group.name] = String(group.count);
     }
   }
   return constants;
@@ -4171,19 +4189,12 @@ function soapConstantValues() {
   const values = {};
   for (const field of state.fields) {
     values[field.element] = field.constant || "";
-    const repeatInfo = repeatTargetInfo(field);
-    if (repeatInfo && field.repeatRows) {
-      for (const child of repeatLeafChildren(field, repeatInfo)) {
-        const items = field.repeatRows.map((row) => String(row.values[child.name] ?? ""));
-        values[child.name] = items.length > 1 ? ROWS_MARK + JSON.stringify(items) : (items[0] || "");
-      }
-      const repeatedNames = new Set(repeatLeafChildren(field, repeatInfo).map((child) => child.name));
-      for (const child of field.children || []) {
-        if (!repeatedNames.has(child.name)) values[child.name] = child.constant || "";
-      }
-      continue;
-    }
     for (const child of field.children || []) values[child.name] = child.constant || "";
+  }
+  for (const field of state.fields) {
+    for (const group of [field, ...field.children]) {
+      if (group.count > 1) values["@" + group.name] = String(group.count);
+    }
   }
   return values;
 }
@@ -4307,11 +4318,7 @@ async function applySoapProfile(data) {
 // the parameter values and the header rows of the saved method go back into the table
 function applySoapValues(saved) {
   const constants = saved.constants || {};
-  for (const field of state.fields) {
-    field.constant = String(constants[field.element] ?? "");
-    for (const child of field.children || []) child.constant = String(constants[child.name] ?? "");
-    if (repeatTargetInfo(field)) field.repeatRows = makeRepeatRows(field);
-  }
+  state.fields = soapFields(state.currentOp, constants);
   state.draftHeaders = (saved.draftHeaders || []).map((header) => ({
     name: String(header.name || ""),
     value: String(header.value || ""),
@@ -4552,8 +4559,9 @@ function fillTableFromSavedValues(values) {
       changed = true;
     }
     for (const child of field.children || []) {
-      if (!child.complex && !isChildConstant(child) && values[child.name]) {
-        child.constant = String(values[child.name]);
+      const column = child.name;
+      if (!child.complex && !isChildConstant(child) && values[column]) {
+        child.constant = String(values[column]);
         changed = true;
       }
     }
@@ -5413,7 +5421,7 @@ async function stopRun() {
 }
 
 async function updateServerStatus() {
-  return readJson(await fetch("/api/status", { cache: "no-store" }));
+  return readJson(await fetch("/api/status", { cache: "no-store", signal: AbortSignal.timeout(3000) }));
 }
 
 /* restarts the server (the same port, fresh state) and reloads the page once the new server answers */
@@ -5467,6 +5475,7 @@ async function updateApp() {
   progress.append(spinner, content);
   el("toasts").append(progress);
   let progressTimer;
+  let reconnecting = false;
   try {
     const checkRelease = async () => readJson(await fetch("/api/app-update", { cache: "no-store" }));
     const release = await checkRelease().catch(async (error) => {
@@ -5519,15 +5528,21 @@ async function updateApp() {
       disconnected = true;
     }
     clearInterval(progressTimer);
+    reconnecting = true;
     stopPolling();
     label.textContent = "در حال نصب و راه‌اندازی نسخهٔ جدید…";
-    for (let attempt = 0; attempt < 120; attempt += 1) {
+    const deadline = Date.now() + 200000;
+    while (Date.now() < deadline) {
       await new Promise((resolve) => setTimeout(resolve, 1000));
       const status = await updateServerStatus().catch(() => null);
-      if (status?.instance && status.instance !== before.instance &&
-          status.app_version === release.latest.replace(/^v/, "")) {
+      if (status?.instance && status.instance !== before.instance) {
+        if (status.app_version !== release.latest.replace(/^v/, "")) {
+          showMessage("نصب تأیید نشد. نسخهٔ " + status.app_version + " در حال اجراست. گزارش update.log را بررسی کنید.");
+          return;
+        }
         setProgress(100);
         await new Promise((resolve) => setTimeout(resolve, 350));
+        reconnecting = false;
         window.location.reload();
         return;
       }
@@ -5541,6 +5556,7 @@ async function updateApp() {
       : error.message);
   } finally {
     clearInterval(progressTimer);
+    if (reconnecting) void refreshStatus();
     progress.remove();
     buttonIcon.classList.remove("service-refresh-spinner");
     button.disabled = false;
@@ -6132,10 +6148,6 @@ el("helpDownloadCopy").addEventListener("click", downloadHelp);
     renderMapping();
   });
   el("mappingBody").addEventListener("change", onParamLabelChange);
-  el("addSoapListButton").addEventListener("click", () => {
-    const field = state.fields.find((item) => repeatTargetInfo(item));
-    if (field) addRepeatRow(field);
-  });
   el("addHeaderButton").addEventListener("click", () => {
     state.profileDirty = true;
     state.draftHeaders.push({ name: "", value: "", secret: false });
