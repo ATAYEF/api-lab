@@ -944,6 +944,17 @@ function makeRepeatRows(field) {
   }));
 }
 
+function addRepeatRow(field) {
+  const info = repeatTargetInfo(field);
+  if (!info) return false;
+  const values = Object.fromEntries(repeatLeafChildren(field, info).map((child) => [child.name, ""]));
+  if (!field.repeatRows) field.repeatRows = makeRepeatRows(field);
+  field.repeatRows.push({ values });
+  markMappingChanged();
+  renderMapping();
+  return true;
+}
+
 function repeatRowValue(field, rowIndex, child) {
   const row = field.repeatRows?.[rowIndex];
   return row ? String(row.values[child.name] ?? "") : "";
@@ -1192,21 +1203,83 @@ function renderMapping() {
         if (repeatInfo) {
           if (!field.repeatRows?.length) field.repeatRows = makeRepeatRows(field);
           const valueCell = document.createElement("td");
-          valueCell.className = "muted soap-repeat-summary";
-          valueCell.append(document.createTextNode(`${faNum(field.repeatRows.length)} ردیف`));
+          valueCell.className = "soap-repeat-list-cell";
+          const list = document.createElement("section");
+          list.className = `soap-repeat-list soap-repeat-list-${index % 6}`;
+          const listHead = document.createElement("div");
+          listHead.className = "soap-repeat-list-head";
+          const listTitle = document.createElement("strong");
+          listTitle.textContent = repeatInfo.childIndex === null ? field.element : field.children[repeatInfo.childIndex].element;
+          const listCount = document.createElement("span");
+          listCount.className = "soap-repeat-list-count";
+          listCount.textContent = `${faNum(field.repeatRows.length)} مقدار`;
           const add = document.createElement("button");
           add.type = "button";
           add.className = "btn soap-repeat-add";
-          add.title = "افزودن ردیف جدید";
-          add.setAttribute("aria-label", "افزودن ردیف جدید");
-          add.append(iconElement("plus"));
-          add.addEventListener("click", () => {
-            const values = Object.fromEntries(repeatLeafChildren(field, repeatInfo).map((child) => [child.name, ""]));
-            field.repeatRows.push({ values });
-            markMappingChanged();
-            renderMapping();
+          add.title = "افزودن مقدار";
+          add.setAttribute("aria-label", "افزودن مقدار");
+          add.append(iconElement("plus"), document.createTextNode("افزودن مقدار"));
+          add.addEventListener("click", () => addRepeatRow(field));
+          const collapse = document.createElement("button");
+          collapse.type = "button";
+          collapse.className = "btn soap-repeat-collapse";
+          collapse.textContent = "جمع کردن";
+          collapse.setAttribute("aria-expanded", "true");
+          const listBody = document.createElement("div");
+          listBody.className = "soap-repeat-list-body";
+          collapse.addEventListener("click", () => {
+            const collapsed = listBody.hidden;
+            listBody.hidden = !collapsed;
+            collapse.setAttribute("aria-expanded", String(collapsed));
+            collapse.textContent = collapsed ? "جمع کردن" : "باز کردن";
           });
-          valueCell.append(add);
+          listHead.append(listTitle, listCount, add, collapse);
+          const leaves = repeatLeafChildren(field, repeatInfo);
+          field.repeatRows.forEach((_row, rowIndex) => {
+            const card = document.createElement("div");
+            card.className = "soap-repeat-item";
+            const itemHead = document.createElement("div");
+            itemHead.className = "soap-repeat-item-head";
+            itemHead.append(document.createTextNode(`مقدار ${faNum(rowIndex + 1)}`));
+            {
+              const remove = document.createElement("button");
+              remove.type = "button";
+              remove.className = "btn soap-repeat-remove";
+              remove.title = "حذف این مقدار";
+              remove.setAttribute("aria-label", "حذف این مقدار");
+              remove.append(iconElement("x"));
+              remove.addEventListener("click", () => {
+                field.repeatRows.splice(rowIndex, 1);
+                markMappingChanged();
+                renderMapping();
+              });
+              itemHead.append(remove);
+            }
+            card.append(itemHead);
+            const itemFields = document.createElement("div");
+            itemFields.className = "soap-repeat-item-fields";
+            leaves.forEach((child) => {
+              const valueField = repeatValueProxy(field, rowIndex, child);
+              const control = document.createElement("label");
+              control.className = "soap-repeat-control";
+              const label = document.createElement("span");
+              label.textContent = child.label || child.element;
+              const input = valueInput(valueField);
+              input.value = isMark(valueField.constant) ? "" : valueField.constant;
+              input.dataset.child = `${index}:${rowIndex}:${field.children.indexOf(child)}`;
+              input.dataset.repeatChild = "true";
+              input.dataset.name = child.element;
+              input.dataset.column = child.name;
+              input.setAttribute("aria-label", `مقدار ${child.name}`);
+              checkConstantInput(input, child.element);
+              control.append(label, input);
+              itemFields.append(control);
+            });
+            card.append(itemFields);
+            listBody.append(card);
+          });
+          list.append(listHead, listBody);
+          valueCell.append(list);
           if (repeatInfo.childIndex !== null) {
             rows.push(mappingRow(field.element, false, name, cell("", "muted"), type, cell("ساختار؛ فیلدهای زیر در جدول", "muted"), cell("", "muted")));
             const target = field.children[repeatInfo.childIndex];
@@ -1217,15 +1290,26 @@ function renderMapping() {
             renderChildren(null, before);
             const targetName = cell(target.element, "name child-name");
             targetName.style.paddingInlineStart = `${target.depth * 16}px`;
-            const targetCell = document.createElement("td");
-            targetCell.className = "muted soap-repeat-summary";
-            targetCell.append(document.createTextNode(`${faNum(field.repeatRows.length)} ردیف`), add);
-            rows.push(mappingRow(target.name, hidden.has(field.element), targetName, cell("", "muted"), cell("پیچیده/لیست", "type"), targetCell, cell("با + ردیف جدید اضافه کنید", "muted")));
-            field.repeatRows.forEach((_row, rowIndex) => renderChildren(rowIndex, subtree.filter((candidate) => candidate !== repeatInfo.childIndex)));
+            const titleAdd = document.createElement("button");
+            titleAdd.type = "button";
+            titleAdd.className = "btn soap-repeat-title-add";
+            titleAdd.title = "افزودن مقدار";
+            titleAdd.setAttribute("aria-label", "افزودن مقدار");
+            titleAdd.append(iconElement("plus"));
+            titleAdd.addEventListener("click", () => addRepeatRow(field));
+            targetName.append(titleAdd);
+            rows.push(mappingRow(target.name, hidden.has(field.element), targetName, cell("", "muted"), cell("پیچیده/لیست", "type"), valueCell, cell("", "muted")));
             renderChildren(null, after);
           } else {
-          rows.push(mappingRow(field.element, false, name, cell("", "muted"), type, valueCell, cell("با + ردیف جدید اضافه کنید", "muted")));
-          field.repeatRows.forEach((_row, rowIndex) => renderChildren(rowIndex));
+          const titleAdd = document.createElement("button");
+          titleAdd.type = "button";
+          titleAdd.className = "btn soap-repeat-title-add";
+          titleAdd.title = "افزودن مقدار";
+          titleAdd.setAttribute("aria-label", "افزودن مقدار");
+          titleAdd.append(iconElement("plus"));
+          titleAdd.addEventListener("click", () => addRepeatRow(field));
+          name.append(titleAdd);
+          rows.push(mappingRow(field.element, false, name, cell("", "muted"), type, valueCell, cell("", "muted")));
           }
         } else {
           rows.push(mappingRow(field.element, false, name, cell("", "muted"), type, cell("ساختار؛ فیلدهای زیر در جدول", "muted"), cell("", "muted")));
@@ -6048,6 +6132,10 @@ el("helpDownloadCopy").addEventListener("click", downloadHelp);
     renderMapping();
   });
   el("mappingBody").addEventListener("change", onParamLabelChange);
+  el("addSoapListButton").addEventListener("click", () => {
+    const field = state.fields.find((item) => repeatTargetInfo(item));
+    if (field) addRepeatRow(field);
+  });
   el("addHeaderButton").addEventListener("click", () => {
     state.profileDirty = true;
     state.draftHeaders.push({ name: "", value: "", secret: false });
