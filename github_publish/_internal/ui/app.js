@@ -883,16 +883,65 @@ function openMapping(operation, prefill) {
   const constants = prefill ? prefill.constants : {};
   state.draftHeaders = prefill && prefill.headers ? prefill.headers.map((item) => ({ ...item })) : [];
   renderDraftHeaders();
-  state.fields = operation.fields.map((field) => ({
-    ...field,
-    constant: constants[field.element] || "",
-    children: (field.children || []).map((child) => ({ ...child, constant: constants[child.name] || "" })),
-  }));
+  state.fields = operation.fields.map((field) => {
+    const item = {
+      ...field,
+      constant: String(constants[field.element] || ""),
+      children: (field.children || []).map((child) => ({ ...child, constant: String(constants[child.name] || "") })),
+    };
+    if (item.complex && item.array) item.repeatRows = makeRepeatRows(item);
+    return item;
+  });
   el("mappingCard").hidden = false;
   renderMapping();
   loadParamLabels(operation);  // the Persian names come from the method help; the table fills in when they arrive
   syncManualForm();
   renderServices();
+}
+
+const ROWS_MARK = "{{ROWS}}";
+
+function decodeRepeatValues(value) {
+  const text = String(value || "").trim();
+  if (!text.startsWith(ROWS_MARK)) return [text];
+  try {
+    const values = JSON.parse(text.slice(ROWS_MARK.length));
+    return Array.isArray(values) ? values.map((item) => String(item ?? "")) : [text];
+  } catch (_error) {
+    return [text];
+  }
+}
+
+function repeatLeafChildren(field) {
+  return (field.children || []).filter((child) => !child.complex);
+}
+
+function makeRepeatRows(field) {
+  const leaves = repeatLeafChildren(field);
+  const values = leaves.map((child) => decodeRepeatValues(child.constant));
+  const count = Math.max(1, ...values.map((items) => items.length));
+  return Array.from({ length: count }, (_item, rowIndex) => ({
+    values: Object.fromEntries(leaves.map((child, leafIndex) => {
+      const items = values[leafIndex];
+      return [child.name, items[rowIndex] ?? (items.length === 1 ? items[0] : "")];
+    })),
+  }));
+}
+
+function repeatRowValue(field, rowIndex, child) {
+  const row = field.repeatRows?.[rowIndex];
+  return row ? String(row.values[child.name] ?? "") : "";
+}
+
+function repeatValueProxy(field, rowIndex, child) {
+  const proxy = { ...child };
+  Object.defineProperty(proxy, "constant", {
+    get: () => repeatRowValue(field, rowIndex, child),
+    set: (value) => {
+      if (field.repeatRows?.[rowIndex]) field.repeatRows[rowIndex].values[child.name] = String(value ?? "");
+    },
+  });
+  return proxy;
 }
 
 /* a value typed in the table makes the parameter a constant; an empty value means the form or the Excel file gives it */
@@ -1024,9 +1073,13 @@ function orderedChildIndexes(children) {
 
 // the indexes of the table's fields in the order they are shown: the fields with data first, the others below
 function orderedFieldIndexes() {
-  const filled = (field) => (field.complex
-    ? (field.children || []).some((child) => !child.complex && hasParamData(child))
-    : hasParamData(field));
+  const filled = (field) => {
+    if (!field.complex) return hasParamData(field);
+    if (field.array && field.repeatRows) {
+      return field.repeatRows.some((row) => Object.values(row.values || {}).some((value) => String(value ?? "").trim() !== ""));
+    }
+    return (field.children || []).some((child) => !child.complex && hasParamData(child));
+  };
   const all = state.fields.map((field, index) => index);
   return [...all.filter((index) => filled(state.fields[index])), ...all.filter((index) => !filled(state.fields[index]))];
 }
@@ -1065,35 +1118,84 @@ function renderMapping() {
     ...orderedFieldIndexes().flatMap((index) => {
       const field = state.fields[index];
       const name = cell(field.element, "name");
-      const type = cell(field.complex ? "پیچیده" : listLabel(field), "type");
+      const type = cell(field.complex ? (field.array ? "پیچیده/لیست" : "پیچیده") : listLabel(field), "type");
       if (field.complex) {
-        // the object itself has no value; each field inside it is a row below, filled from the form or the Excel file
-        const rows = [mappingRow(field.element, false, name, cell("", "muted"), type, cell("ساختار؛ فیلدهای زیر در جدول", "muted"), cell("", "muted"))];
-        let hiddenDepth = null;
-        orderedChildIndexes(field.children || []).forEach((childIndex) => {
-          const child = field.children[childIndex];  // childIndex is the place in the list: the handlers find the field by it
-          const childName = cell(child.element, "name child-name");
-          childName.style.paddingInlineStart = `${child.depth * 16}px`;
-          const childType = cell(child.complex ? "پیچیده" : listLabel(child), "type");
-          if (hiddenDepth !== null && child.depth <= hiddenDepth) hiddenDepth = null;
-          const hiddenByParent = hidden.has(field.element) || hiddenDepth !== null;
-          if (child.complex) {
-            rows.push(mappingRow(child.name, hiddenByParent, childName, cell("", "muted"), childType, cell("ساختار", "muted"), cell("", "muted")));
-            if (hiddenDepth === null && hidden.has(child.name)) hiddenDepth = child.depth;
-            return;
-          }
-          const childValueCell = document.createElement("td");
-          childValueCell.className = "constant";
-          const childInput = valueInput(child);
-          childInput.value = isMark(child.constant) ? "" : child.constant;
-          childInput.dataset.child = `${index}:${childIndex}`;
-          childInput.setAttribute("aria-label", `مقدار ثابت ${child.name}`);
-          childInput.dataset.name = child.element;
-          childInput.dataset.column = child.name;
-          childValueCell.append(childInput);
-          checkConstantInput(childInput, child.element);  // after it is in the cell: the note goes beside it
-          rows.push(mappingRow(child.name, hiddenByParent, childName, paramLabelCell(child.name, child), childType, childValueCell, emptyChoiceCell(child, childInput)));
-        });
+        const rows = [];
+        const childIndexes = orderedChildIndexes(field.children || []);
+        const renderChildren = (rowIndex = null) => {
+          let hiddenDepth = null;
+          childIndexes.forEach((childIndex) => {
+            const child = field.children[childIndex];
+            const childName = cell(child.element, "name child-name");
+            childName.style.paddingInlineStart = `${child.depth * 16}px`;
+            if (rowIndex !== null) {
+              const badge = document.createElement("small");
+              badge.className = "soap-repeat-row-label";
+              badge.textContent = `ردیف ${faNum(rowIndex + 1)}`;
+              childName.append(badge);
+            }
+            const childType = cell(child.complex ? (child.array ? "پیچیده/لیست" : "پیچیده") : listLabel(child), "type");
+            if (hiddenDepth !== null && child.depth <= hiddenDepth) hiddenDepth = null;
+            const hiddenByParent = hidden.has(field.element) || hiddenDepth !== null;
+            if (child.complex) {
+              rows.push(mappingRow(child.name, hiddenByParent, childName, cell("", "muted"), childType, cell("ساختار", "muted"), cell("", "muted")));
+              if (hiddenDepth === null && hidden.has(child.name)) hiddenDepth = child.depth;
+              return;
+            }
+            const childValueCell = document.createElement("td");
+            childValueCell.className = "constant";
+            const valueField = rowIndex === null ? child : repeatValueProxy(field, rowIndex, child);
+            const childInput = valueInput(valueField);
+            childInput.value = isMark(valueField.constant) ? "" : valueField.constant;
+            childInput.dataset.child = rowIndex === null ? `${index}:${childIndex}` : `${index}:${rowIndex}:${childIndex}`;
+            if (rowIndex !== null) childInput.dataset.repeatChild = "true";
+            childInput.setAttribute("aria-label", `مقدار ثابت ${child.name}`);
+            childInput.dataset.name = child.element;
+            childInput.dataset.column = child.name;
+            childValueCell.append(childInput);
+            const firstLeafIndex = childIndexes.find((candidate) => !field.children[candidate].complex);
+            if (rowIndex !== null && rowIndex > 0 && childIndex === firstLeafIndex) {
+              const remove = document.createElement("button");
+              remove.type = "button";
+              remove.className = "btn soap-repeat-remove";
+              remove.title = "حذف این ردیف";
+              remove.setAttribute("aria-label", "حذف این ردیف");
+              remove.append(iconElement("x"));
+              remove.addEventListener("click", () => {
+                field.repeatRows.splice(rowIndex, 1);
+                markMappingChanged();
+                renderMapping();
+              });
+              childValueCell.append(remove);
+            }
+            checkConstantInput(childInput, child.element);
+            rows.push(mappingRow(`${child.name}:${rowIndex ?? 0}`, hiddenByParent, childName, paramLabelCell(child.name, child), childType, childValueCell, emptyChoiceCell(valueField, childInput)));
+          });
+        };
+        if (field.array) {
+          if (!field.repeatRows?.length) field.repeatRows = makeRepeatRows(field);
+          const valueCell = document.createElement("td");
+          valueCell.className = "muted soap-repeat-summary";
+          valueCell.append(document.createTextNode(`${faNum(field.repeatRows.length)} ردیف`));
+          const add = document.createElement("button");
+          add.type = "button";
+          add.className = "btn soap-repeat-add";
+          add.title = "افزودن ردیف جدید";
+          add.setAttribute("aria-label", "افزودن ردیف جدید");
+          add.append(iconElement("plus"));
+          add.addEventListener("click", () => {
+            const values = Object.fromEntries(repeatLeafChildren(field).map((child) => [child.name, ""]));
+            field.repeatRows.push({ values });
+            markMappingChanged();
+            renderMapping();
+          });
+          valueCell.append(add);
+          rows.push(mappingRow(field.element, false, name, cell("", "muted"), type, valueCell, cell("با + ردیف جدید اضافه کنید", "muted")));
+          field.repeatRows.forEach((_row, rowIndex) => renderChildren(rowIndex));
+        } else {
+          rows.push(mappingRow(field.element, false, name, cell("", "muted"), type, cell("ساختار؛ فیلدهای زیر در جدول", "muted"), cell("", "muted")));
+          renderChildren();
+        }
         return rows;
       }
       const valueCell = document.createElement("td");
@@ -1188,13 +1290,19 @@ function onMappingInput(event) {
   const target = event.target;
   if (target.dataset.name !== undefined) checkConstantInput(target, target.dataset.name);
   if (target.dataset.child !== undefined) {
-    const [parentIndex, childIndex] = target.dataset.child.split(":").map(Number);
+    const indexes = target.dataset.child.split(":").map(Number);
+    const [parentIndex, rowIndex, childIndex] = indexes.length === 3 ? indexes : [indexes[0], null, indexes[1]];
     const child = state.fields[parentIndex].children[childIndex];
-    const wasConstant = isChildConstant(child);
-    child.constant = target.value;
+    const field = state.fields[parentIndex];
+    const previous = rowIndex === null ? child.constant : repeatRowValue(field, rowIndex, child);
+    if (rowIndex === null) child.constant = target.value;
+    else {
+      field.repeatRows[rowIndex].values[child.name] = target.value;
+      if (rowIndex === 0) child.constant = target.value;
+    }
     state.profile = null;
     state.profileDirty = true;
-    if (wasConstant !== isChildConstant(child)) markMappingChanged();
+    if ((previous.trim() !== "") !== (target.value.trim() !== "")) markMappingChanged();
     return;
   }
   if (target.dataset.index === undefined) return;
@@ -1211,6 +1319,13 @@ function collectConstants() {
   const constants = {};
   for (const field of state.fields) {
     if (isConstant(field)) constants[field.element] = field.constant.trim();
+    if (field.complex && field.array && field.repeatRows) {
+      for (const child of repeatLeafChildren(field)) {
+        const values = field.repeatRows.map((row) => String(row.values[child.name] ?? "").trim());
+        constants[child.name] = values.length > 1 ? ROWS_MARK + JSON.stringify(values) : (values[0] || "");
+      }
+      continue;
+    }
     for (const child of field.children || []) {
       if (isChildConstant(child)) constants[child.name] = child.constant.trim();
     }
@@ -3932,6 +4047,13 @@ function soapConstantValues() {
   const values = {};
   for (const field of state.fields) {
     values[field.element] = field.constant || "";
+    if (field.complex && field.array && field.repeatRows) {
+      for (const child of repeatLeafChildren(field)) {
+        const items = field.repeatRows.map((row) => String(row.values[child.name] ?? ""));
+        values[child.name] = items.length > 1 ? ROWS_MARK + JSON.stringify(items) : (items[0] || "");
+      }
+      continue;
+    }
     for (const child of field.children || []) values[child.name] = child.constant || "";
   }
   return values;
@@ -4059,6 +4181,7 @@ function applySoapValues(saved) {
   for (const field of state.fields) {
     field.constant = String(constants[field.element] ?? "");
     for (const child of field.children || []) child.constant = String(constants[child.name] ?? "");
+    if (field.complex && field.array) field.repeatRows = makeRepeatRows(field);
   }
   state.draftHeaders = (saved.draftHeaders || []).map((header) => ({
     name: String(header.name || ""),

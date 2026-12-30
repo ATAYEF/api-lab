@@ -90,8 +90,8 @@
       "sha256": "97c23d5fd6bf06b95dd38ea3474de7aba84508471a8600091bb70b83df8f89bd"
     },
     "_internal/ui/app.js": {
-      "size": 310328,
-      "sha256": "01acac8b969b30e4947555e8af0eb4ad0cba7a8e6ac849adc65ee27c997cdc68"
+      "size": 316003,
+      "sha256": "ee9529f797f2ba756bbe127293e87d54ae7289d3195550e48c40f79a07d08985"
     },
     "_internal/ui/bale.svg": {
       "size": 20640,
@@ -110,16 +110,16 @@
       "sha256": "dca797904c389925870886886d8081772a6bdbdbd3b184b248f32c8cb7ae186e"
     },
     "_internal/ui/index.html": {
-      "size": 75792,
-      "sha256": "f9555bdc093709c750b37296cb724709320f767b9027ee981527cf5b55c21fc9"
+      "size": 75907,
+      "sha256": "741c3a226e7e0bdc435678654d4351bbceebf3685370d4d1f48cd1fca91515b6"
     },
     "_internal/ui/python-logo.png": {
       "size": 13436,
       "sha256": "1c995cdfc4a218ae506d828ec0dbf28f045e157f84147d6520df892f94bde4eb"
     },
     "_internal/ui/style.css": {
-      "size": 98354,
-      "sha256": "8a50e80c5c5cfadb32f89a884227816858727aa194f8d829039f2d52447238b8"
+      "size": 98922,
+      "sha256": "f431416d6694d8c407bd00eadfac798c16b780ed9a685831ac4b12dd475f03b8"
     },
     "_internal/ui/Vazirmatn-OFL.txt": {
       "size": 4484,
@@ -142,8 +142,8 @@
       "sha256": "82a2f9ae1e6146ae3cb0f4bc5a62b7227e0384209d9b1aef86bbcc105912f7cd"
     },
     "API-Lab.exe": {
-      "size": 2755422,
-      "sha256": "6b65bad6e663229395985c799338de52c0cf4dc11682dc138150273145816658"
+      "size": 2757077,
+      "sha256": "6d79995a559474da19139d47bdd4f8068badfa54c48d3131e372ba12fc8e0154"
     }
   }
 }
