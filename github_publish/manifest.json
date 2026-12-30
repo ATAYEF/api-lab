@@ -1,5 +1,5 @@
 {
-  "version": "3.8.9",
+  "version": "3.8.10",
   "files": {
     "_internal/_bz2.pyd": {
       "size": 84760,
@@ -143,7 +143,7 @@
     },
     "API-Lab.exe": {
       "size": 2758284,
-      "sha256": "8353d2f0c42ed5db084a3657b8f1c03139410609d6f1bfb85fb3a13a8eb59f64"
+      "sha256": "f627f52a58f01f6d7088fd6991783d0d92097173942f162411406b8d819cbbd9"
     }
   }
 }
