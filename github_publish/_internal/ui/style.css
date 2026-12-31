@@ -1329,11 +1329,10 @@ input.side-search:focus { border-color: #6fd6c8; }
 .menu-item.is-dirty:not(:disabled) { color: var(--warn); }
 .menu-item.danger:hover:not(:disabled) { color: var(--bad); background: var(--bad-bg); }
 .profile-dirty {
-  width: 8px;
-  height: 8px;
-  flex: 0 0 8px;
-  border-radius: 50%;
-  background: var(--warn);
+  flex: 0 0 14px;
+  color: #dc2626;
+  font: 900 20px/1 Arial, sans-serif;
+  text-align: center;
   margin-inline: 2px;
 }
 @media (max-width: 640px) {
@@ -1916,7 +1915,8 @@ td.constant .soap-tools input { flex: 1; min-width: 100px; }
 .soap-control:hover { border-color: currentColor; }
 .mapping .soap-add-row:hover { background: #05613a; }
 .soap-tools button + button:hover { background: var(--primary-hover); }
-.soap-control:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.soap-control:focus-visible,
+.mapping .soap-control[aria-expanded]:focus { outline: 2px solid var(--primary); outline-offset: 2px; }
 .soap-control:disabled { opacity: .5; cursor: default; }
 .mapping .soap-tools input[type="text"] { min-width: 90px; width: 100%; }
 .mapping .soap-tools input + button { margin: 0; font-size: 18px; }

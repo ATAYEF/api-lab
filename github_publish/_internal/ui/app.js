@@ -986,6 +986,25 @@ function changeSoapRows(group, remove = 0) {
 
 const soapFolded = new Set();
 
+function toggleSoapField(key, button, redraw) {
+  const viewport = button.closest(".table-wrap");
+  const top = button.getBoundingClientRect().top;
+  if (!soapFolded.delete(key)) soapFolded.add(key);
+  // Both renderers replace the button. Anchor its replacement below the sticky header.
+  const next = redraw();
+  if (!next) return;
+  next.focus({ preventScroll: true });
+  if (viewport) {
+    const bounds = viewport.getBoundingClientRect();
+    const header = next.closest("table").tHead?.offsetHeight || 0;
+    const rect = next.getBoundingClientRect();
+    const target = Math.max(bounds.top + header + 5,
+      Math.min(top, bounds.top + viewport.clientHeight - rect.height - 5));
+    viewport.scrollTop += rect.top - target;
+  }
+  next.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+}
+
 function simpleSoapList(field, input, td) {
   const parts = input.value.split(/[,;،]+|\n/).map(x => x.trim());
   input.hidden = true;
@@ -1001,8 +1020,10 @@ function simpleSoapList(field, input, td) {
   function draw() {
     body.hidden = soapFolded.has(key);
     const toggle = soapButton(parts.length.toLocaleString("fa") + " مقدار", field.element, () => {
-      if (!soapFolded.delete(key)) soapFolded.add(key);
-      draw();
+      toggleSoapField(key, toggle, () => {
+        draw();
+        return header.querySelector("[aria-expanded]");
+      });
     });
     toggle.prepend(iconElement("chevron"));
     toggle.setAttribute("aria-expanded", String(!body.hidden));
@@ -1233,10 +1254,12 @@ function renderMapping() {
         function groupRow(group, title, kind, invisible, foldedParent = false) {
           const folded = soapFolded.has(group.name);
           const toggle = soapButton(group.element, group.name, () => {
-            if (!soapFolded.delete(group.name)) soapFolded.add(group.name);
-            renderMapping();
-            const current = [...el("mappingBody").rows].find(item => item.dataset.group === group.name);
-            current?.querySelector("[aria-expanded]")?.focus({ preventScroll: true });
+            toggleSoapField(group.name, toggle, () => {
+              renderMapping();
+              const current = [...el("mappingBody").querySelectorAll("tr.soap-group")]
+                .find(item => item.dataset.group === group.name);
+              return current?.querySelector("[aria-expanded]");
+            });
           });
           const caption = document.createElement("bdi");
           caption.className = "soap-group-caption";
@@ -3575,6 +3598,9 @@ function refreshFormProfileDirty() {
   for (const kind of Object.keys(FORM_PROFILE_FORMS)) {
     const parts = profileParts(kind);
     parts.dirty.hidden = !dirty;
+    parts.dirty.title = profileHub.activeId
+      ? "تغییرات ذخیره‌نشده"
+      : "برای ذخیره تغییرات پروفایل ایجاد کنید";
     parts.save.classList.toggle("is-dirty", dirty);
   }
 }
