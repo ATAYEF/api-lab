@@ -1265,6 +1265,10 @@ input.side-search:focus { border-color: #6fd6c8; }
 #restBodyText { width: 100%; min-height: 160px; padding: 10px; border: 1px solid var(--line); border-radius: 8px;
   background: var(--surface); color: var(--ink); font-family: Consolas, Menlo, monospace; font-size: 13px; }
 .rest-body-tools { display: flex; gap: 8px; flex-wrap: wrap; }
+#shareCall { background: #ede9fe; border-color: #c4b5fd; color: #5b21b6; gap: 6px; }
+#shareCall:hover:not(:disabled) { background: #ddd6fe; border-color: #8b5cf6; }
+#shareCall:active:not(:disabled) { background: #c4b5fd; }
+#shareCall:focus-visible { outline: 3px solid #a78bfa; outline-offset: 2px; }
 .share-row { margin-inline-start: 5px; color: var(--primary-text); }
 #shareDialog { width: min(780px, 94vw); max-width: 94vw; padding: 18px; }
 .share-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -1273,6 +1277,12 @@ input.side-search:focus { border-color: #6fd6c8; }
 #sharePreview { margin-block: 14px; max-height: 54vh; overflow: auto; border-radius: 10px; }
 #sharePreview canvas { display: block; width: 100%; }
 #shareActions { margin-block: 12px; }
+#shareActions .btn { gap: 8px; padding: 7px 18px; min-height: 38px; border-radius: 9px; }
+#shareActions .icon { width: 18px; height: 18px; flex: none; }
+#shareActions .share-copy { color: #0b625c; background: #ecfdf9; border-color: #50b1a5; }
+#shareActions .share-download { color: white; background: #26364e; }
+#shareActions .btn:hover { filter: brightness(.93); }
+#shareActions .btn:active { transform: translateY(1px); }
 
 /* save row */
 .rest-save-row { display: flex; gap: 10px; align-items: end; margin: 12px 0 4px; }

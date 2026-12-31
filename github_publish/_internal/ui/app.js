@@ -5516,6 +5516,10 @@ async function updateApp() {
       notify(`نسخهٔ ${release.current} به‌روز است.`);
       return;
     }
+    if (release.managed) {
+      showMessage(`نسخهٔ ${release.latest} منتشر شده است. برای ارتقا از بستهٔ تأییدشدهٔ Windows Installer استفاده کنید.`, "info");
+      return;
+    }
     if (!release.install_supported || !release.package_ready) {
       showMessage(`نسخهٔ ${release.latest} منتشر شده، اما نصب خودکار برای این بسته در دسترس نیست.`, "info");
       return;
@@ -5539,7 +5543,10 @@ async function updateApp() {
       checkingProgress = true;
       try {
         const state = await readJson(await fetch("/api/app-update/progress", { cache: "no-store" }));
-        if (Number.isFinite(state.percent)) setProgress(state.percent);
+        if (progressTimer && Number.isFinite(state.percent)) {
+          setProgress(state.percent);
+          if (state.percent >= 92) label.textContent = "فایل‌ها تأیید شدند. در انتظار شروع نصب‌کننده…";
+        }
       } catch {
       } finally {
         checkingProgress = false;
@@ -5557,12 +5564,15 @@ async function updateApp() {
       disconnected = true;
     }
     clearInterval(progressTimer);
+    progressTimer = null;
     stopPolling();
     if (disconnected) {
       bar.removeAttribute("value");
       percentage.textContent = "";
     }
-    label.textContent = "در حال نصب و راه‌اندازی نسخهٔ جدید…";
+    label.textContent = disconnected
+      ? "ارتباط قطع شد. در انتظار تأیید نسخهٔ برنامه…"
+      : "فایل‌های نسخهٔ جدید آماده‌اند. در انتظار راه‌اندازی نسخهٔ جدید…";
     const deadline = Date.now() + 200000;
     while (Date.now() < deadline) {
       await new Promise((resolve) => setTimeout(resolve, 1000));
@@ -6531,19 +6541,11 @@ function callImage(time, input, output, info, name, logo) {
   } catch { /* Plain text and XML retain their original formatting. */ }
   const response = wrap(responseText);
   canvas.width = 1120;
-  const title = name ? "گزارش فراخوانی سرویس " + name : "گزارش فراخوانی سرویس";
   const titleFont = 'bold 25px Vazirmatn, Tahoma';
   ctx.font = titleFont;
   const badgeWidth = 280;
-  const titleWidth = 1020 - badgeWidth - 40;
-  const titleLines = [""];
-  for (const word of title.split(/\s+/)) {
-    const index = titleLines.length - 1;
-    const line = (titleLines[index] + " " + word).trim();
-    if (titleLines[index] && ctx.measureText(line).width > titleWidth) titleLines.push(word);
-    else titleLines[index] = line;
-  }
-  const extra = (titleLines.length - 1) * 38;
+  const serviceLines = name ? wrap(name.trim()) : [];
+  const extra = serviceLines.length * 38;
   canvas.height = 350 + extra + (request.length + response.length) * 34;
   function rect(y, height, color) {
     ctx.fillStyle = color;
@@ -6558,7 +6560,7 @@ function callImage(time, input, output, info, name, logo) {
   }
   rect(0, canvas.height, "#f2f7f6");
   rect(0, 84 + extra, "#0f766e");
-  const center = 42 + extra / 2;
+  const center = 42;
   ctx.save();
   ctx.fillStyle = "#f0fdfa";
   ctx.beginPath();
@@ -6582,7 +6584,9 @@ function callImage(time, input, output, info, name, logo) {
   ctx.fillStyle = "#365956";
   ctx.fillText("فراخوانی شده با", 313, center + 1, 110);
   ctx.restore();
-  titleLines.forEach((line, i) => label(line, 52 + i * 38, true, "white", titleWidth));
+  label("گزارش فراخوانی سرویس", 52, true, "white");
+  ctx.direction = /^[^a-zA-Z\u0600-\u06ff]*[\u0600-\u06ff]/.test(name) ? "rtl" : "ltr";
+  serviceLines.forEach((line, i) => ctx.fillText(line, 1070, 96 + i * 38));
   ctx.translate(0, extra);
   label("زمان فراخوانی   " + (time ? "\u2066" + time + "\u2069" : "ثبت نشده"), 135, true, "#14212b");
   label([info.http_status && "HTTP " + info.http_status, info.duration_ms != null && info.duration_ms + " ms"]
@@ -6622,41 +6626,30 @@ async function previewCall(time, input, output, info, name) {
     if (!dialog.open || dialog.onclose !== cleanup) return;
     if (!blob) throw new Error("PNG unavailable");
     el("sharePreview").replaceChildren(canvas);
-    const file = new File([blob], "API-Lab-" + Date.now() + ".png", { type: blob.type });
-    function action(name, handler, primary = false) {
+    function action(name, icon, handler) {
       const button = document.createElement("button");
-      button.className = "btn btn-small " + (primary ? "btn-primary" : "btn-outline");
-      button.textContent = name;
+      button.type = "button";
+      button.className = "btn btn-small share-" + icon;
+      button.append(iconElement(icon), name);
       button.onclick = async () => {
         try { await handler(); }
         catch (error) {
-          if (error.name !== "AbortError") help.textContent = "اشتراک‌گذاری ممکن نشد. تصویر را دانلود و در پیام‌رسان پیوست کنید.";
+          if (error.name !== "AbortError") help.textContent = "انجام این عملیات ممکن نشد. دوباره تلاش کنید.";
         }
       };
       actions.append(button);
     }
     const copy = () => navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
     const canCopy = window.ClipboardItem && navigator.clipboard?.write;
-    help.textContent = canCopy
-      ? "با انتخاب پیام‌رسان، تصویر کپی و نسخهٔ وب باز می‌شود. در گفت‌وگوی موردنظر Ctrl+V بزنید."
-      : "تصویر را دانلود کنید و در گفت‌وگوی موردنظر پیوست کنید.";
-    for (const [name, url] of [["بله", "https://web.bale.ai/"], ["تلگرام", "https://web.telegram.org/"], ["واتس‌اپ", "https://web.whatsapp.com/"]]) {
-      action(name, async () => {
-        if (canCopy) await copy();
-        window.open(url, "_blank", "noopener,noreferrer");
-      }, true);
-    }
-    if (navigator.share && navigator.canShare?.({ files: [file] })) {
-      action("اشتراک با سیستم", () => navigator.share({ files: [file] }));
-    }
-    if (canCopy) action("کپی تصویر", async () => {
+    help.textContent = canCopy ? "" : "مرورگر از کپی تصویر پشتیبانی نمی‌کند. فایل PNG را دانلود کنید.";
+    if (canCopy) action("کپی تصویر", "copy", async () => {
       await copy();
       help.textContent = "تصویر کپی شد. با Ctrl+V آن را در گفت‌وگو قرار دهید.";
     });
-    action("دانلود PNG", () => {
+    action("دانلود PNG", "download", () => {
       const link = document.createElement("a");
       link.href = URL.createObjectURL(blob);
-      link.download = file.name;
+      link.download = "API-Lab-" + Date.now() + ".png";
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 10000);
     });
