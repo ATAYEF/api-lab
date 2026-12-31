@@ -21,6 +21,7 @@ const ICONS = {
   settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   info: '<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>',
   book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15z"/>',
+  share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/>',
   send: '<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>',
   play: '<polygon points="5 3 19 12 5 21 5 3"/>',
   eye: '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',
@@ -4853,6 +4854,8 @@ function renderCodeGutter(fieldId, gutterId) {
 function syncResendBody() {
   const mode = restBodyMode();
   el("restResendWrap").hidden = !(mode === "json" || mode === "raw");
+  (el("restResendWrap").hidden ? document.querySelector(".rest-response-tools") :
+    el("restResendButton").parentElement).append(el("shareCall"));
   el("restResendFormat").hidden = mode !== "json";
   if (document.activeElement !== el("restResendText")) el("restResendText").value = el("restBodyText").value;
   renderCodeGutter("restResendText", "restResendGutter");
@@ -4888,6 +4891,7 @@ async function fetchRowDetail(url, cache, index) {
       text: prettyJson(data.payload),
       request: data.request || "",
       sentAt: data.sent_at || "",
+      shareName: data.share_name,
       inputs: data.inputs || [],
     });
   }
@@ -5387,7 +5391,7 @@ function renderStatus(data) {
     button.className = "btn btn-outline btn-small";
     button.dataset.index = String(item.index);
     button.textContent = state.openIndexes.has(item.index) ? "بستن جزئیات" : "نمایش جزئیات";
-    detailsCell.append(button);
+    detailsCell.append(button, shareRowButton(item, false));
     body.push(tableRow(
       cell(item.line),
       outcomeCell(item),
@@ -5501,7 +5505,6 @@ async function updateApp() {
   progress.append(spinner, content);
   el("toasts").append(progress);
   let progressTimer;
-  let reconnecting = false;
   try {
     const checkRelease = async () => readJson(await fetch("/api/app-update", { cache: "no-store" }));
     const release = await checkRelease().catch(async (error) => {
@@ -5554,8 +5557,11 @@ async function updateApp() {
       disconnected = true;
     }
     clearInterval(progressTimer);
-    reconnecting = true;
     stopPolling();
+    if (disconnected) {
+      bar.removeAttribute("value");
+      percentage.textContent = "";
+    }
     label.textContent = "در حال نصب و راه‌اندازی نسخهٔ جدید…";
     const deadline = Date.now() + 200000;
     while (Date.now() < deadline) {
@@ -5563,26 +5569,23 @@ async function updateApp() {
       const status = await updateServerStatus().catch(() => null);
       if (status?.instance && status.instance !== before.instance) {
         if (status.app_version !== release.latest.replace(/^v/, "")) {
-          showMessage("نصب تأیید نشد. نسخهٔ " + status.app_version + " در حال اجراست. گزارش update.log را بررسی کنید.");
+          void refreshStatus();
+          showMessage("نصب تأیید نشد. نسخهٔ " + status.app_version + " در حال اجراست. گزارش data/logs/update.log را بررسی کنید.");
           return;
         }
         setProgress(100);
         await new Promise((resolve) => setTimeout(resolve, 350));
-        reconnecting = false;
         window.location.reload();
         return;
       }
     }
-    showMessage(disconnected
-      ? "ارتباط هنگام به‌روزرسانی قطع شد و نصب تأیید نشد. نسخهٔ برنامه یا فایل update-error.log را بررسی کنید."
-      : "راه‌اندازی نسخهٔ جدید تأیید نشد. پنجرهٔ جدید برنامه یا فایل update-error.log را بررسی کنید.");
+    showMessage("راه‌اندازی نسخهٔ جدید تأیید نشد. در پوشهٔ برنامه، فایل data/logs/update.log را بررسی کنید.");
   } catch (error) {
     showMessage(error instanceof TypeError
       ? "ارتباط با برنامه برقرار نشد. برنامه را باز کنید و دوباره برای به‌روزرسانی تلاش کنید."
       : error.message);
   } finally {
     clearInterval(progressTimer);
-    if (reconnecting) void refreshStatus();
     progress.remove();
     buttonIcon.classList.remove("service-refresh-spinner");
     button.disabled = false;
@@ -5994,6 +5997,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     renderCodeGutter("restResendText", "restResendGutter");
   }));
   el("restResendButton").addEventListener("click", () => busy(el("restResendButton"), restExecute));
+  el("shareCall").addEventListener("click", shareSingleCall);
   // the full-screen icon on the frame of a code field; Escape closes it
   for (const button of document.querySelectorAll(".code-expand")) {
     button.addEventListener("click", () => button.closest(".code-field").classList.toggle("fullscreen"));
@@ -6462,6 +6466,205 @@ function formatBytes(size) {
   return `${(size / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+function privateShareField(name) {
+  return /password|passwd|secret|token|apikey|authorization|cookie|nationalcode|^pass$/i.test(name.replace(/[-_]/g, ""));
+}
+
+function shareFields(fields) {
+  return fields.map(({ name, value }) => {
+    return name + ": " + (privateShareField(name) ? "••••" : value);
+  }).join("\n");
+}
+
+function shareSingleCall() {
+  const log = state.rest.callLog;
+  if (!log) return showMessage("اطلاعات فراخوانی موجود نیست.");
+  const query = Array.from(new URL(log.request.url).searchParams, ([name, value]) => ({ name, value }));
+  const time = new Date(log.called_at).toLocaleString("sv-SE", { hour12: false });
+  previewCall(time, [shareFields(query), log.request.body].filter(Boolean).join("\n"),
+    log.response.body || log.response.problem, log.response, state.rest.response.share_name || log.request.verb);
+}
+
+function shareRowButton(item, rest) {
+  return iconButton("btn btn-outline btn-small share-row", "share", "اشتراک‌گذاری ردیف " + item.line, async () => {
+    const cache = rest ? state.restResponseCache : state.responseCache;
+    try {
+      await fetchRowDetail(rest ? "/api/rest/batch/response" : "/api/response", cache, item.index);
+      const record = cache.get(item.index);
+      if (record.line !== item.line || (item.sent_at && item.sent_at !== record.sentAt)) {
+        return showMessage("نتایج تغییر کرده‌اند. ردیف را دوباره انتخاب کنید.");
+      }
+      previewCall(record.sentAt || item.sent_at, shareFields(record.inputs), record.text, item, record.shareName);
+    } catch {
+      showMessage("دریافت جزئیات ردیف برای اشتراک‌گذاری ممکن نشد.");
+    }
+  });
+}
+
+function callImage(time, input, output, info, name, logo) {
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  const code = '22px Consolas, Tahoma, monospace';
+  ctx.font = code;
+  function wrap(text) {
+    const lines = [];
+    for (const line of text.replace(/\r\n?/g, "\n").split("\n")) {
+      let part = "";
+      for (const character of line) {
+        if (ctx.measureText(part + character).width > 1020) {
+          lines.push(part);
+          part = "";
+        }
+        part += character;
+        if (lines.length >= 380) throw new Error("Image too tall");
+      }
+      lines.push(part);
+      if (lines.length > 380) throw new Error("Image too tall");
+    }
+    return lines;
+  }
+  const request = wrap(input || "ورودی ثبت نشده است");
+  let responseText = output || "پاسخی ثبت نشده است";
+  try {
+    responseText = JSON.stringify(JSON.parse(responseText), (key, value) =>
+      privateShareField(key) ? "••••" : value, 2);
+  } catch { /* Plain text and XML retain their original formatting. */ }
+  const response = wrap(responseText);
+  canvas.width = 1120;
+  const title = name ? "گزارش فراخوانی سرویس " + name : "گزارش فراخوانی سرویس";
+  const titleFont = 'bold 25px Vazirmatn, Tahoma';
+  ctx.font = titleFont;
+  const badgeWidth = 280;
+  const titleWidth = 1020 - badgeWidth - 40;
+  const titleLines = [""];
+  for (const word of title.split(/\s+/)) {
+    const index = titleLines.length - 1;
+    const line = (titleLines[index] + " " + word).trim();
+    if (titleLines[index] && ctx.measureText(line).width > titleWidth) titleLines.push(word);
+    else titleLines[index] = line;
+  }
+  const extra = (titleLines.length - 1) * 38;
+  canvas.height = 350 + extra + (request.length + response.length) * 34;
+  function rect(y, height, color) {
+    ctx.fillStyle = color;
+    ctx.fillRect(0, y, canvas.width, height);
+  }
+  function label(text, y, rtl, color, width = 1020) {
+    ctx.font = titleFont;
+    ctx.fillStyle = color;
+    ctx.direction = rtl ? "rtl" : "ltr";
+    ctx.textAlign = rtl ? "right" : "left";
+    ctx.fillText(text, rtl ? 1070 : 50, y, width);
+  }
+  rect(0, canvas.height, "#f2f7f6");
+  rect(0, 84 + extra, "#0f766e");
+  const center = 42 + extra / 2;
+  ctx.save();
+  ctx.fillStyle = "#f0fdfa";
+  ctx.beginPath();
+  ctx.roundRect(50, center - 29, badgeWidth, 58, 29);
+  ctx.fill();
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(80, center, 23, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.drawImage(logo, 57, center - 23, 46, 46);
+  ctx.restore();
+  ctx.textBaseline = "middle";
+  ctx.direction = "ltr";
+  ctx.textAlign = "left";
+  ctx.font = "bold 23px Arial";
+  ctx.fillStyle = "#095b55";
+  ctx.fillText("API Lab", 112, center + 1, 90);
+  ctx.direction = "rtl";
+  ctx.textAlign = "right";
+  ctx.font = "19px Vazirmatn, Tahoma";
+  ctx.fillStyle = "#365956";
+  ctx.fillText("فراخوانی شده با", 313, center + 1, 110);
+  ctx.restore();
+  titleLines.forEach((line, i) => label(line, 52 + i * 38, true, "white", titleWidth));
+  ctx.translate(0, extra);
+  label("زمان فراخوانی   " + (time ? "\u2066" + time + "\u2069" : "ثبت نشده"), 135, true, "#14212b");
+  label([info.http_status && "HTTP " + info.http_status, info.duration_ms != null && info.duration_ms + " ms"]
+    .filter(Boolean).join("    •    "), 135, false, "#0f766e");
+  function section(title, lines, y, background, color) {
+    const height = 84 + lines.length * 34;
+    rect(y, height, background);
+    label(title, y + 41, true, color);
+    ctx.direction = "ltr";
+    ctx.textAlign = "left";
+    ctx.font = code;
+    lines.forEach((line, index) => ctx.fillText(line, 50, y + 77 + index * 34));
+    return y + height + 12;
+  }
+  const next = section("ورودی درخواست", request, 158, "#ffffff", "#14212b");
+  section("پاسخ سرویس", response, next, "#101c29", "#eef6ff");
+  return canvas;
+}
+
+async function previewCall(time, input, output, info, name) {
+  const dialog = el("shareDialog");
+  const help = el("shareHelp");
+  const actions = el("shareActions");
+  if (dialog.open) return;
+  dialog.showModal();
+  help.textContent = "در حال آماده‌سازی تصویر…";
+  const cleanup = () => {
+    actions.replaceChildren();
+    el("sharePreview").replaceChildren();
+  };
+  dialog.onclose = cleanup;
+  try {
+    const logo = document.querySelector("#logoButton img");
+    await Promise.all([document.fonts.ready, logo.decode()]);
+    const canvas = callImage(time, input, output, info, name, logo);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+    if (!dialog.open || dialog.onclose !== cleanup) return;
+    if (!blob) throw new Error("PNG unavailable");
+    el("sharePreview").replaceChildren(canvas);
+    const file = new File([blob], "API-Lab-" + Date.now() + ".png", { type: blob.type });
+    function action(name, handler, primary = false) {
+      const button = document.createElement("button");
+      button.className = "btn btn-small " + (primary ? "btn-primary" : "btn-outline");
+      button.textContent = name;
+      button.onclick = async () => {
+        try { await handler(); }
+        catch (error) {
+          if (error.name !== "AbortError") help.textContent = "اشتراک‌گذاری ممکن نشد. تصویر را دانلود و در پیام‌رسان پیوست کنید.";
+        }
+      };
+      actions.append(button);
+    }
+    const copy = () => navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+    const canCopy = window.ClipboardItem && navigator.clipboard?.write;
+    help.textContent = canCopy
+      ? "با انتخاب پیام‌رسان، تصویر کپی و نسخهٔ وب باز می‌شود. در گفت‌وگوی موردنظر Ctrl+V بزنید."
+      : "تصویر را دانلود کنید و در گفت‌وگوی موردنظر پیوست کنید.";
+    for (const [name, url] of [["بله", "https://web.bale.ai/"], ["تلگرام", "https://web.telegram.org/"], ["واتس‌اپ", "https://web.whatsapp.com/"]]) {
+      action(name, async () => {
+        if (canCopy) await copy();
+        window.open(url, "_blank", "noopener,noreferrer");
+      }, true);
+    }
+    if (navigator.share && navigator.canShare?.({ files: [file] })) {
+      action("اشتراک با سیستم", () => navigator.share({ files: [file] }));
+    }
+    if (canCopy) action("کپی تصویر", async () => {
+      await copy();
+      help.textContent = "تصویر کپی شد. با Ctrl+V آن را در گفت‌وگو قرار دهید.";
+    });
+    action("دانلود PNG", () => {
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = file.name;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+    });
+  } catch {
+    help.textContent = "ساخت تصویر ممکن نشد. برای درخواست و پاسخ طولانی از دانلود لاگ یا فایل استفاده کنید.";
+  }
+}
+
 function renderRestResponse(data) {
   state.rest.response = data;
   el("restResponseCard").hidden = false;
@@ -6535,7 +6738,8 @@ async function restExecute() {
   showLoader("در حال ارسال درخواست", { onStop: () => controller.abort() });
   try {
     const timeout = Number(el("restTimeout").value) || 30;
-    const data = await postJson("/api/rest/execute", { definition, timeout, ...restEditingRef() }, controller.signal);
+    const title = el("restTitle").value.trim();
+    const data = await postJson("/api/rest/execute", { definition, title, timeout, ...restEditingRef() }, controller.signal);
     renderRestResponse(data);
     showTab("rest", "result");
     updateRestTabs();
@@ -6887,7 +7091,8 @@ function renderRestBatchStatus(data) {
       button.className = "btn btn-outline btn-small";
       button.textContent = state.restOpenIndexes.has(item.index) ? "بستن جزئیات" : "نمایش جزئیات";
       button.addEventListener("click", () => toggleRestDetails(item.index));
-      details.append(button);
+      details.className = "response-cell";
+      details.append(button, shareRowButton(item, true));
       tr.append(details);
       rows.push(tr);
       if (state.restOpenIndexes.has(item.index)) {

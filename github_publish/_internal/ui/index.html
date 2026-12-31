@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>API Lab</title>
   <link rel="icon" href="/static/favicon.png?v=20261116-1" type="image/png">
-  <link rel="stylesheet" href="/static/style.css?v=20261205-43">
-  <script src="/static/app.js?v=20261205-43" defer></script>
+  <link rel="stylesheet" href="/static/style.css?v=20261231-44">
+  <script src="/static/app.js?v=20261231-44" defer></script>
 </head>
 <body>
   <div class="app">
@@ -663,6 +663,7 @@
               <div class="rest-body-tools">
                 <button id="restResendFormat" class="btn btn-outline btn-small" type="button">قالب‌بندی JSON</button>
                 <button id="restResendButton" class="btn btn-primary btn-small" type="button"><span class="icon" data-icon="send"></span><span>ارسال دوباره</span></button>
+                <button id="shareCall" class="btn btn-outline btn-small" type="button"><span class="icon" data-icon="share"></span>اشتراک‌گذاری</button>
               </div>
             </div>
           </div>
@@ -940,6 +941,14 @@
 
   <div id="toasts" class="toasts" role="region" aria-live="polite" aria-label="پیام‌ها"></div>
 
+  <dialog id="shareDialog" class="modal" aria-labelledby="shareTitle">
+    <form method="dialog" class="share-actions"><strong id="shareTitle">اشتراک‌گذاری نتیجه</strong>
+      <button class="btn btn-outline btn-small">بستن</button></form>
+    <div id="sharePreview"></div>
+    <p class="hint">قبل از ارسال، تصویر را برای اطلاعات محرمانه بررسی کنید.</p>
+    <div id="shareActions" class="share-actions"></div>
+    <p id="shareHelp" class="hint" role="status"></p>
+  </dialog>
   <dialog id="confirmDialog" class="modal" aria-labelledby="confirmTitle">
     <form method="dialog">
       <h2 id="confirmTitle">تأیید</h2>
